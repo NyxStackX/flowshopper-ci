@@ -1,0 +1,73 @@
+"""Small fictitious dataset written to a temporary folder, so the tests do not
+depend on the provided CSV files (which are not committed)."""
+import pandas as pd
+import pytest
+
+from src import data
+
+CATALOG_COLUMNS = [
+    "id", "name", "brand", "category", "subcategory", "description", "size", "unit",
+    "price_bells", "unit_price_bells", "unit_price_basis", "labels", "allergens", "stock",
+    "energy_kcal", "fat_g", "saturated_fat_g", "sugars_g", "salt_g", "protein_g", "fiber_g",
+    "nutriscore",
+]
+
+PRODUCTS = [
+    # id, name, category, labels, allergens, stock
+    ("P-BREAD", "Baguette", "Food", "vegan", "gluten", 10),
+    ("P-MILK", "Milk 1 L", "Food", "vegetarian", "milk", 10),
+    ("P-APPLE", "Apples 1 kg", "Food", "vegan", "", 10),          # allergens unknown
+    ("P-RICE", "Rice drink 1 L", "Beverages", "vegan|gluten_free", "nuts", 10),
+    ("P-SOAP", "Dish soap", "Household", "", "", 10),               # allergens unknown
+    ("P-HAM", "Ham 4 slices", "Food", "", "celery", 0),             # out of stock
+]
+
+ORDERS = [
+    # order_id, user_id, order_number, order_date, product_id
+    ("O-1", "V-A", 1, "2026-09-01", "P-BREAD"),
+    ("O-1", "V-A", 1, "2026-09-01", "P-MILK"),
+    ("O-2", "V-A", 2, "2026-10-01", "P-BREAD"),
+    ("O-2", "V-A", 2, "2026-10-01", "P-HAM"),
+    ("O-3", "V-A", 3, "2026-10-20", "P-BREAD"),
+    ("O-3", "V-A", 3, "2026-10-20", "P-SOAP"),
+    ("O-4", "V-B", 1, "2026-10-15", "P-MILK"),
+    ("O-4", "V-B", 1, "2026-10-15", "P-BREAD"),
+    ("O-5", "V-C", 1, "2026-10-25", "P-MILK"),
+    ("O-5", "V-C", 1, "2026-10-25", "P-APPLE"),
+    ("O-6", "V-C", 2, "2026-10-30", "P-RICE"),
+]
+
+USERS = [
+    ("V-A", "", "", "Bakery"),
+    ("V-B", "", "milk", ""),
+    ("V-C", "vegan", "", ""),
+]
+
+
+@pytest.fixture
+def data_dir(tmp_path):
+    catalog = pd.DataFrame(
+        [
+            {**{column: 0 for column in CATALOG_COLUMNS},
+             "id": pid, "name": name, "brand": "Test", "category": category, "subcategory": "Test",
+             "description": "", "size": 1, "unit": "piece", "price_bells": 100,
+             "unit_price_bells": 100.0, "unit_price_basis": "per piece", "labels": labels,
+             "allergens": allergens, "stock": stock, "nutriscore": "A"}
+            for pid, name, category, labels, allergens, stock in PRODUCTS
+        ],
+        columns=CATALOG_COLUMNS,
+    )
+    catalog.to_csv(tmp_path / data.CATALOG_FILE, index=False)
+    pd.DataFrame(
+        [{"order_id": o, "user_id": u, "order_number": n, "order_date": d, "product_id": p, "quantity": 1}
+         for o, u, n, d, p in ORDERS]
+    ).to_csv(tmp_path / data.ORDERS_FILE, index=False)
+    pd.DataFrame(
+        USERS, columns=["user_id", "declared_diets", "declared_allergens", "favorite_categories"]
+    ).to_csv(tmp_path / data.USERS_FILE, index=False)
+    return tmp_path
+
+
+@pytest.fixture
+def dataset(data_dir):
+    return data.load(data_dir)

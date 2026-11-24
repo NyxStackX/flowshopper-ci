@@ -9,8 +9,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: cd web && npm ci
-      - run: cd web && npm run test:unit -- --coverage
+      - run: cd web && npm install
+      - run: cd web && npm run test:unit
       - run: cd web && npm run test:e2e
 
   reco:
@@ -21,4 +21,5 @@ jobs:
         with:
           python-version: "3.11"
       - run: cd reco && pip install -r requirements.txt
-      - run: cd reco && pytest
+      # Fails the job when a test fails or when coverage falls below 60 %
+      - run: cd reco && pytest --cov=src --cov-report=term-missing --cov-fail-under=60

@@ -10,3 +10,6 @@ coverage/
 models/*.pkl
 models/*.joblib
 .DS_Store
+
+# Provided data: copied locally, not committed (see reco/data/README.md)
+reco/data/*.csv
