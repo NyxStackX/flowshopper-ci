@@ -2,12 +2,13 @@
 
 ## 1. Version
 
-Current version: **0.2.0** - 2026-11-25
+Current version: **0.3.0** - 2026-11-25
 
 The version is also returned by the API in the `X-Contract-Version` header and by `GET /health`.
 
 ## 2. Changelog
 
+- **0.3.0** - 2026-11-25 - "Buy it again" route, `score` removed from items, new errors `feature_unavailable` and `model_not_trained_for_villager`. Agreed in DECISIONS.md, entry of 2026-11-25 "Merge of the two feature 1 implementations".
 - **0.2.0** - 2026-11-25 - First usable API: popular and usual products, villagers, stock, events, error format. Agreed in DECISIONS.md, entries of 2026-11-25 ("Recommendation API format", "Empty allergen field means unknown").
 - **0.1.0** - 2026-11-24 - Initial skeleton. No DECISIONS.md entry.
 
@@ -73,6 +74,7 @@ Common error codes:
 - `400 invalid_parameter` - a parameter is missing or out of range (`k` must be between 1 and 10).
 - `404 unknown_villager` - the `user_id` is not known by the service.
 - `404 unknown_product` - the `product_id` is not in the catalog.
+- `503 feature_unavailable` - the feature is not loaded on this instance of the service.
 
 Every recommendation item has the same fields:
 
@@ -82,7 +84,6 @@ Every recommendation item has the same fields:
   "name": "Coral Bay Gourmet Vanilla custard dessert 4-pack 400 g",
   "price_bells": 315,
   "reason": "In 9 of your last 10 orders",
-  "score": 0.0547,
   "in_stock": true
 }
 ```
@@ -100,7 +101,7 @@ GET /v1/recommendations/popular?user_id=V-0003&k=5
 - Reason: `Bought by 219 villagers this month`
 - Out-of-stock products are never returned.
 - Errors: `400 invalid_parameter`, `404 unknown_villager`.
-- Expected response time: under 50 ms (measured median 3.7 ms, p95 4.7 ms).
+- Expected response time: under 50 ms (measured median 2.5 ms, p95 25 ms; the first call for a new set of declared allergens computes the filter).
 
 ### Your usual products
 
@@ -109,14 +110,27 @@ GET /v1/recommendations/usual?user_id=V-0003&k=5
 ```
 
 - Response: `{ "feature": "usual", "user_id": "V-0003", "items": [...] }`
-- Reason: `In 9 of your last 10 orders`, or `You bought it 12 times before`
+- Reason: `In 9 of your last 10 orders`, or `You bought it 12 times before` when the product is not in the last 10 orders
 - Out-of-stock products stay in the list with `"in_stock": false`, so the site can offer "Replace with...".
 - Errors: `400 invalid_parameter`, `404 unknown_villager`, `422 not_enough_history` (the villager has no order yet).
-- Expected response time: under 100 ms (measured median 10.9 ms, p95 32.4 ms).
+- Expected response time: under 100 ms (measured median 2.5 ms, p95 4.6 ms).
+
+### Don't forget (buy it again)
+
+```
+GET /v1/recommendations/buy_again?user_id=V-0003&k=5
+```
+
+- Response: `{ "feature": "buy_again", "user_id": "V-0003", "items": [...] }`
+- Reason: `You bought it in 9 of your last 10 orders`, or `You buy it about every 4 orders, and your last one was 5 orders ago`
+- Only products with a predicted probability of at least 0.7 of being in the next order are returned: the list can be shorter than `k`, or empty. An empty list means "nothing sure enough to suggest", not an error.
+- Out-of-stock products are never returned.
+- Errors: `400 invalid_parameter`, `404 unknown_villager`, `422 not_enough_history` (no order yet), `422 model_not_trained_for_villager` (first orders placed after the last training), `503 feature_unavailable`.
+- Expected response time: under 100 ms (measured median 2.5 ms, p95 3.2 ms; probabilities are computed when the service starts).
 
 ### Features planned for the next versions
 
-Buy it again, similar products, picked for you, cold start and search reordering are not served yet. Their routes will follow the same format: `GET /v1/recommendations/<feature>`, same item fields, same errors. They are added in a later version of this contract.
+Similar products, picked for you, cold start and search reordering are not served yet. Their routes will follow the same format: `GET /v1/recommendations/<feature>`, same item fields, same errors. They are added in a later version of this contract.
 
 ### Events
 
@@ -136,7 +150,7 @@ POST /v1/events
 GET /health
 ```
 
-Response: `{ "status": "ok", "contract_version": "0.2.0", "products": 896, "villagers": 1000, "load_seconds": 0.42 }`
+Response: `{ "status": "ok", "contract_version": "0.3.0", "products": 896, "villagers": 1000, "load_seconds": 11.8 }`
 
 ## 6. Villager data
 
@@ -173,7 +187,7 @@ DELETE /v1/villagers/V-0003
 
 ## 7. Real-time messages
 
-In version 0.2.0, the recommendation service does not use WebSockets: the site pushes stock changes with `POST /v1/stock` and fetches fresh suggestions with the routes of section 5.
+In version 0.3.0, the recommendation service does not use WebSockets: the site pushes stock changes with `POST /v1/stock` and fetches fresh suggestions with the routes of section 5.
 
 The WebSocket channels between the site server and the browsers (back-office, stock, suggestions) are defined by the Web team and will be described here in the next version of the contract: channel names, message format, and reconnection rules.
 

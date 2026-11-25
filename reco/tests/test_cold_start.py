@@ -10,7 +10,7 @@ from src.service import RecommendationService
 
 @pytest.fixture
 def client(dataset):
-    api._service = RecommendationService(dataset)
+    api._service = RecommendationService(dataset, buy_again=False)
     with TestClient(api.app) as test_client:
         yield test_client
     api._service = None
@@ -37,4 +37,4 @@ def test_first_order_starts_the_history(client):
     assert client.post("/v1/events", json={"events": [order]}).json()["accepted"] == 1
     items = client.get("/v1/recommendations/usual", params={"user_id": "V-NEW"}).json()["items"]
     assert [item["product_id"] for item in items] == ["P-RICE"]
-    assert items[0]["reason"] == "In 1 of your last 1 orders"
+    assert items[0]["reason"] == "In 1 of your 1 orders"

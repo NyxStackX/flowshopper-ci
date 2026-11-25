@@ -1,113 +1,83 @@
-"""Feature 1: "Popular on the island" and "Your usual products".
 
-No learning here: these lists are the baseline every other feature is compared to.
-Several definitions are implemented so they can be compared with the same protocol
-(see src/evaluate.py and docs/MODEL_COMPARISON.md).
+from collections import defaultdict
 
-Every function returns a list of dicts: product_id, score, reason.
-"""
 import pandas as pd
 
-# ---------------------------------------------------------------- popular
 
-POPULAR_METHODS = ("order_count", "distinct_buyers", "recent_buyers")
-RECENT_DAYS = 30
+class Popular:
+    
 
+    def __init__(self, by="buyers", window_days=None):
+        self.by = by
+        self.window_days = window_days
+        self.name = f"popular_{by}" + (f"_{window_days}d" if window_days else "")
 
-def popular_scores(orders, method="recent_buyers", reference_date=None):
-    """Score every product bought in `orders`.
+    def fit(self, train):
+        df = train
+        if self.window_days:
+            start = df["order_date"].max() - pd.Timedelta(days=self.window_days)
+            df = df[df["order_date"] >= start]
+        if self.by == "buyers":
+            counts = df.drop_duplicates(["user_id", "product_id"]).groupby("product_id").size()
+            label = ("bought by {n} villagers this month" if self.window_days
+                     else "bought by {n} villagers on the island")
+        else:
+            counts = df.groupby("product_id")["quantity"].sum()
+            label = "bought {n} times on the island"
+        counts = counts.sort_values(ascending=False, kind="stable")
+        self._ranking = [(p, label.format(n=int(n))) for p, n in counts.items()]
+        return self
 
-    order_count     : number of order lines (a product bought often by a few villagers ranks high)
-    distinct_buyers : number of different villagers who bought it
-    recent_buyers   : distinct villagers over the last RECENT_DAYS days before reference_date
-    """
-    if method == "order_count":
-        return orders.groupby("product_id").size()
-    if method == "distinct_buyers":
-        return orders.groupby("product_id")["user_id"].nunique()
-    if method == "recent_buyers":
-        reference_date = reference_date or orders["order_date"].max()
-        start = reference_date - pd.Timedelta(days=RECENT_DAYS)
-        recent = orders[orders["order_date"] > start]
-        return recent.groupby("product_id")["user_id"].nunique()
-    raise ValueError(f"Unknown popularity method: {method}")
-
-
-def popular_reason(method, value):
-    value = int(value)
-    if method == "order_count":
-        return f"Bought {value} times on the island"
-    if method == "recent_buyers":
-        return f"Bought by {value} villagers this month"
-    return f"Bought by {value} villagers on the island"
+    def rank(self, user_id):
+        return self._ranking
 
 
-def rank_popular(scores, allowed=None, k=5, method="recent_buyers"):
-    """Top-k of precomputed popularity scores, keeping only allowed product ids."""
-    ranked = scores.sort_values(ascending=False, kind="stable")
-    if allowed is not None:
-        ranked = ranked[ranked.index.isin(allowed)]
-    return [
-        {"product_id": pid, "score": float(value), "reason": popular_reason(method, value)}
-        for pid, value in ranked.head(k).items()
-    ]
+class Usual:
 
+    def __init__(self, last_orders=None, half_life=None):
+        self.last_orders = last_orders
+        self.half_life = half_life
+        self.name = "usual"
+        if last_orders:
+            self.name += f"_last{last_orders}"
+        if half_life:
+            self.name += f"_decay{half_life}"
 
-# ---------------------------------------------------------------- usual
+    def fit(self, train):
+        baskets = (
+            train.sort_values(["user_id", "order_number"])
+            .groupby(["user_id", "order_number"], sort=False)["product_id"]
+            .agg(list)
+        )
+        history = defaultdict(list)
+        for (user_id, _), products in baskets.items():
+            history[user_id].append(products)
+        self._history = dict(history)
+        return self
 
-USUAL_METHODS = ("frequency", "last_orders", "recency_weighted")
-LAST_ORDERS = 10
-HALF_LIFE_DAYS = 30
-
-
-def usual_scores(user_orders, method="recency_weighted", reference_date=None):
-    """Score the products a villager already bought.
-
-    frequency        : number of the villager's orders containing the product
-    last_orders      : number of their last LAST_ORDERS orders containing it
-    recency_weighted : each order counts 0.5 ** (age / HALF_LIFE_DAYS), so a product
-                       bought 3 times last month beats one bought 10 times last year
-    """
-    if user_orders.empty:
-        return pd.Series(dtype=float)
-    per_order = user_orders.drop_duplicates(["order_id", "product_id"])
-    if method == "frequency":
-        return per_order.groupby("product_id").size().astype(float)
-    if method == "last_orders":
-        last = per_order["order_number"].drop_duplicates().nlargest(LAST_ORDERS)
-        recent = per_order[per_order["order_number"].isin(last)]
-        return recent.groupby("product_id").size().astype(float)
-    if method == "recency_weighted":
-        reference_date = reference_date or per_order["order_date"].max()
-        age_days = (reference_date - per_order["order_date"]).dt.days.clip(lower=0)
-        weights = 0.5 ** (age_days / HALF_LIFE_DAYS)
-        return weights.groupby(per_order["product_id"]).sum()
-    raise ValueError(f"Unknown usual method: {method}")
-
-
-def usual_reason(user_orders, product_id):
-    """Reason in the villager's words: 'In 8 of your last 10 orders'."""
-    numbers = user_orders["order_number"].drop_duplicates().nlargest(LAST_ORDERS)
-    window = len(numbers)
-    in_window = user_orders[
-        user_orders["order_number"].isin(numbers) & (user_orders["product_id"] == product_id)
-    ]["order_id"].nunique()
-    if in_window:
-        return f"In {in_window} of your last {window} orders"
-    total = user_orders[user_orders["product_id"] == product_id]["order_id"].nunique()
-    return f"You bought it {total} times before"
-
-
-def rank_usual(user_orders, allowed=None, k=5, method="recency_weighted", reference_date=None,
-               with_reasons=True):
-    scores = usual_scores(user_orders, method, reference_date)
-    ranked = scores.sort_values(ascending=False, kind="stable")
-    if allowed is not None:
-        ranked = ranked[ranked.index.isin(allowed)]
-    items = []
-    for pid, value in ranked.head(k).items():
-        item = {"product_id": pid, "score": round(float(value), 4)}
-        if with_reasons:
-            item["reason"] = usual_reason(user_orders, pid)
-        items.append(item)
-    return items
+    def rank(self, user_id):
+        orders = self._history.get(user_id, [])
+        if self.last_orders:
+            orders = orders[-self.last_orders:]
+        n = len(orders)
+        if n == 0:
+            return []  
+        score = defaultdict(float)
+        for i, basket in enumerate(orders):
+            weight = 0.5 ** ((n - 1 - i) / self.half_life) if self.half_life else 1.0
+            for product_id in set(basket):
+                score[product_id] += weight
+        ranked = sorted(score, key=lambda p: (-score[p], p))
+        # The reason counts the last 10 orders, like the ranking it favors recent orders
+        window = orders[-10:]
+        recent = defaultdict(int)
+        for basket in window:
+            for product_id in set(basket):
+                recent[product_id] += 1
+        total = defaultdict(int)
+        for basket in orders:
+            for product_id in set(basket):
+                total[product_id] += 1
+        scope = f"last {len(window)}" if len(window) < n else f"{n}"
+        return [(p, f"in {recent[p]} of your {scope} orders" if recent[p]
+                 else f"you bought it {total[p]} times before") for p in ranked]

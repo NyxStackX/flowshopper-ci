@@ -7,7 +7,15 @@ from src.service import RecommendationService
 
 @pytest.fixture
 def client(dataset):
-    api._service = RecommendationService(dataset)
+    api._service = RecommendationService(dataset, buy_again=False)
+    with TestClient(api.app) as test_client:
+        yield test_client
+    api._service = None
+
+
+@pytest.fixture
+def rich_client(rich_dataset):
+    api._service = RecommendationService(rich_dataset)
     with TestClient(api.app) as test_client:
         yield test_client
     api._service = None
@@ -26,7 +34,7 @@ def test_popular_excludes_out_of_stock_and_has_reasons(client):
     response = client.get("/v1/recommendations/popular", params={"k": 5})
     assert response.status_code == 200
     assert "P-HAM" not in ids(response)
-    assert all(item["reason"] for item in response.json()["items"])
+    assert all(item["reason"].startswith("Bought by") for item in response.json()["items"])
     assert "X-Response-Time-Ms" in response.headers
 
 
@@ -83,3 +91,20 @@ def test_erasure_removes_villager_and_events(client):
     result = client.delete("/v1/villagers/V-B").json()
     assert result["erased"] and result["events_erased"] == 1
     assert client.get("/v1/recommendations/usual", params={"user_id": "V-B"}).status_code == 404
+
+
+def test_root_redirects_to_docs(client):
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307 and response.headers["location"] == "/docs"
+
+
+def test_buy_again_served_with_reasons_and_allergen_filter(rich_client):
+    items = rich_client.get("/v1/recommendations/buy_again", params={"user_id": "V-R01"}).json()["items"]
+    assert items and items[0]["product_id"] == "P-BREAD" and items[0]["reason"]
+    allergic = rich_client.get("/v1/recommendations/buy_again", params={"user_id": "V-R00"}).json()["items"]
+    assert "P-MILK" not in [item["product_id"] for item in allergic]
+
+
+def test_buy_again_unavailable_is_explicit(client):
+    response = client.get("/v1/recommendations/buy_again", params={"user_id": "V-A"})
+    assert response.status_code == 503 and response.json()["error"]["code"] == "feature_unavailable"

@@ -25,10 +25,11 @@ This repository is a monorepo holding the whole integrated product:
 Everything runs locally. No external AI service is used; the only external service is the
 payment provider, in test mode.
 
-> **Current status**: the recommendation API serves "Popular on the island" and "Your usual products"
-> (with the allergen and diet filter, villagers, stock and events), measured against the common protocol.
-> Both mocks work. The four other features, the site, the back-office and the simulator are still to be
-> implemented. Parts that do not work yet are marked **(not implemented yet)** below.
+> **Current status**: the recommendation API serves "Popular on the island", "Your usual products" and
+> "Don't forget" (buy it again), with the allergen and diet filter, villagers, stock and events, all measured
+> with the common protocol. Both mocks work. Similar products, picked for you, cold start, the site, the
+> back-office and the simulator are still to be implemented. Parts that do not work yet are marked
+> **(not implemented yet)** below.
 
 ## 2. Prerequisites
 
@@ -66,18 +67,17 @@ cd ..
 
 ### Provided data
 
-The catalog, the purchase history and the villagers are provided as CSV files. Copy them into
-`reco/data/` (they are not committed): `flowshopper_catalog.csv`, `flowshopper_orders.csv`,
-`flowshopper_users.csv`. Another folder can be used with `FLOWSHOPPER_DATA_DIR`.
+The catalog, the purchase history and the villagers are provided as CSV files, committed in
+`reco/data/` (fictitious data only): `flowshopper_catalog.csv`, `flowshopper_orders.csv`,
+`flowshopper_users.csv`. Another folder can be used with `RECO_DATA_DIR`.
 
 ### Obtaining the models
 
-The two features served today need no trained model: their scores are computed from the CSV
-files when the API starts. Model weights of the next features will not be committed (they are listed
-in `.gitignore`) and will be rebuilt from the CSV files with one command **(not implemented yet)**.
+No model file is needed: when the API starts, it computes "Popular" and "Usual" and trains
+"Buy it again" from the CSV files (about 12 seconds). Model weights are never committed.
 
-Evaluation protocol and results, from `reco/`: `python -m src.evaluate`, see
-[reco/docs/MODEL_COMPARISON.md](reco/docs/MODEL_COMPARISON.md).
+Evaluation protocol and results, from `reco/`: `python scripts/evaluate_feature1.py` and
+`python scripts/evaluate_feature2.py`, see [reco/docs/MODEL_COMPARISON.md](reco/docs/MODEL_COMPARISON.md).
 
 ## 4. Configuration
 
@@ -94,7 +94,7 @@ to `.env` and adapt it. Only test keys are used; no secret is committed.
 | `STRIPE_SECRET_KEY` | Stripe secret key, **test mode only** | `sk_test_xxx` |
 | `STRIPE_WEBHOOK_SECRET` | Secret used to verify webhook signatures | `whsec_xxx` |
 | `STRIPE_PUBLISHABLE_KEY` | Stripe public key, **test mode only** | `pk_test_xxx` |
-| `FLOWSHOPPER_DATA_DIR` | Folder of the provided CSV files (optional) | `reco/data` |
+| `RECO_DATA_DIR` | Folder of the provided CSV files (optional) | `reco/data` |
 | `RECO_MOCK_PORT` | Port of the mock of the recommendation API | `8000` |
 | `RECO_MOCK_MODE` | `normal`, `slow` or `error`, to test the site's fallback | `normal` |
 
@@ -126,7 +126,7 @@ cd web && npm run test:unit
 cd web && npm run test:e2e
 ```
 
-The `reco` tests pass (30 tests, 80 % coverage) and use a small fictitious dataset, so they
+The `reco` tests pass (35 tests, 92 % coverage) and use small fictitious datasets, so they
 do not need the CSV files. Both suites run on every push through `.github/workflows/ci.yml`.
 The 60 % coverage threshold is enforced on `reco/`, **not yet on `web/`**.
 

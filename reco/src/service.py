@@ -1,20 +1,19 @@
-"""Recommendation service state: data, safety filter, live stock, villagers' reactions.
+"""Recommendation service state: models, safety filter, live stock, villagers' reactions.
 
 The API (src/api.py) is a thin layer over this class, so the same logic is tested
 without HTTP.
 """
 import time
-import uuid
-from datetime import datetime, timezone
-
-import pandas as pd
 
 from src import data as data_module
 from src.allergens import exclusion_reason
-from src.features import popular_usual as pu
+from src.features.buy_again import BuyAgain
+from src.features.popular_usual import Popular, Usual
 
 MAX_K = 10
 DEFAULT_K = 5
+# "Buy it again" stays quiet below this probability (see docs/MODEL_COMPARISON.md)
+BUY_AGAIN_MIN_PROBA = 0.7
 
 FEATURES = ("popular", "usual", "buy_again", "similar", "picked_for_you", "cold_start", "search")
 EVENT_TYPES = (
@@ -37,15 +36,18 @@ class ServiceError(Exception):
 
 
 class RecommendationService:
-    def __init__(self, dataset=None):
+    def __init__(self, dataset=None, buy_again=True):
         started = time.perf_counter()
         self.dataset = dataset or data_module.load()
         self.catalog = self.dataset.catalog
         self.villagers = dict(self.dataset.villagers)
         orders = self.dataset.orders
-        self.reference_date = orders["order_date"].max()
-        self.history = {uid: group for uid, group in orders.groupby("user_id")}
-        self.popular = pu.popular_scores(orders, "recent_buyers", self.reference_date)
+        self.popular = Popular("buyers", window_days=30).fit(orders)
+        self.usual = Usual(half_life=5).fit(orders)
+        self.buy_again = None
+        if buy_again:
+            self.buy_again = BuyAgain("hgb", min_proba=BUY_AGAIN_MIN_PROBA).fit(
+                orders, self.catalog.reset_index(drop=True))
         self.stock = self.catalog["stock"].to_dict()
         self.dismissed = {}          # user_id -> {(feature, product_id)}
         self.events = []             # accepted events, kept in memory (see Known limits)
@@ -78,16 +80,25 @@ class RecommendationService:
         dismissed = self.dismissed.get(user_id, set())
         return {pid for pid in product_ids if (feature, pid) not in dismissed}
 
-    def _item(self, entry):
-        product = self.catalog.loc[entry["product_id"]]
+    def _item(self, product_id, reason):
+        product = self.catalog.loc[product_id]
         return {
-            "product_id": entry["product_id"],
+            "product_id": product_id,
             "name": product["name"],
             "price_bells": int(product["price_bells"]),
-            "reason": entry["reason"],
-            "score": round(entry["score"], 4),
-            "in_stock": self.in_stock(entry["product_id"]),
+            "reason": reason[:1].upper() + reason[1:],
+            "in_stock": self.in_stock(product_id),
         }
+
+    def _top(self, ranking, allowed, k):
+        """First k (product_id, reason) of a model ranking that are allowed."""
+        items = []
+        for product_id, reason in ranking:
+            if product_id in allowed:
+                items.append(self._item(product_id, reason))
+                if len(items) == k:
+                    break
+        return items
 
     @staticmethod
     def check_k(k):
@@ -104,21 +115,41 @@ class RecommendationService:
         if user_id is not None:
             allowed &= self.allowed_products(self.villager(user_id))
             allowed = self._not_dismissed(user_id, "popular", allowed)
-        items = pu.rank_popular(self.popular, allowed, k, "recent_buyers")
-        return {"feature": "popular", "user_id": user_id, "items": [self._item(i) for i in items]}
+        items = self._top(self.popular.rank(user_id), allowed, k)
+        return {"feature": "popular", "user_id": user_id, "items": items}
 
     def usual_products(self, user_id, k=DEFAULT_K):
         """Your usual products. Out-of-stock products stay in the list with in_stock=false,
         so the site can offer "Replace with..."."""
         self.check_k(k)
         villager = self.villager(user_id)
-        history = self.history.get(user_id)
-        if history is None or history.empty:
+        ranking = self.usual.rank(user_id)
+        if not ranking:
             raise ServiceError(422, "not_enough_history",
                                f"Villager {user_id} has no order yet: no usual products to show.")
         allowed = self._not_dismissed(user_id, "usual", self.allowed_products(villager))
-        items = pu.rank_usual(history, allowed, k, "recency_weighted", self.reference_date)
-        return {"feature": "usual", "user_id": user_id, "items": [self._item(i) for i in items]}
+        return {"feature": "usual", "user_id": user_id, "items": self._top(ranking, allowed, k)}
+
+    # ------------------------------------------------------------ feature 2
+
+    def buy_again_products(self, user_id, k=DEFAULT_K):
+        """Don't forget: products likely to be in the next order. Below the confidence
+        threshold nothing is suggested, and the list can be shorter than k, or empty."""
+        self.check_k(k)
+        villager = self.villager(user_id)
+        if self.buy_again is None:
+            raise ServiceError(503, "feature_unavailable", "Buy it again is not loaded on this service.")
+        if not self.usual.rank(user_id):
+            raise ServiceError(422, "not_enough_history",
+                               f"Villager {user_id} has no order yet: nothing to buy again.")
+        if not self.buy_again.scored(user_id):
+            raise ServiceError(422, "model_not_trained_for_villager",
+                               f"Villager {user_id} ordered after the model was trained: "
+                               "buy it again will be available after the next training.")
+        allowed = self._not_dismissed(user_id, "buy_again", self.allowed_products(villager))
+        allowed = {pid for pid in allowed if self.in_stock(pid)}
+        items = self._top(self.buy_again.rank(user_id), allowed, k)
+        return {"feature": "buy_again", "user_id": user_id, "items": items}
 
     # ------------------------------------------------------------ villagers
 
@@ -137,7 +168,9 @@ class RecommendationService:
         """Erase everything the service holds about a villager (right to erasure)."""
         self.villager(user_id)
         del self.villagers[user_id]
-        self.history.pop(user_id, None)
+        self.usual._history.pop(user_id, None)
+        if self.buy_again is not None:
+            self.buy_again._scored.pop(user_id, None)
         self.dismissed.pop(user_id, None)
         before = len(self.events)
         self.events = [event for event in self.events if event["user_id"] != user_id]
@@ -176,17 +209,8 @@ class RecommendationService:
         if event["type"] == "recommendation_dismissed":
             self.dismissed.setdefault(user_id, set()).add((event["feature"], event["product_id"]))
         elif event["type"] == "order_confirmed":
-            history = self.history.get(user_id)
-            number = 1 if history is None else int(history["order_number"].max()) + 1
-            date = pd.Timestamp(event.get("timestamp") or datetime.now(timezone.utc)).tz_localize(None).normalize()
-            order_id = event.get("order_id") or f"O-live-{uuid.uuid4().hex[:8]}"
-            rows = pd.DataFrame([
-                {"order_id": order_id, "user_id": user_id, "order_number": number,
-                 "order_date": date, "product_id": item["product_id"],
-                 "quantity": int(item.get("quantity", 1))}
-                for item in event["items"]
-            ])
-            self.history[user_id] = rows if history is None else pd.concat([history, rows], ignore_index=True)
+            basket = [item["product_id"] for item in event["items"]]
+            self.usual._history.setdefault(user_id, []).append(basket)
 
     def ingest_events(self, events):
         """Batch of events from the site. Each one is accepted, rejected (with its reason)

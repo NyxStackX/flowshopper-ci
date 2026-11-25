@@ -8,12 +8,12 @@ from typing import List, Optional
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from src.service import DEFAULT_K, MAX_K, RecommendationService, ServiceError
 
-CONTRACT_VERSION = "0.2.0"
+CONTRACT_VERSION = "0.3.0"
 
 _service = None
 
@@ -62,6 +62,11 @@ async def response_time(request: Request, call_next):
 
 # ---------------------------------------------------------------- health
 
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse(url="/docs")
+
+
 @app.get("/health")
 def health():
     svc = service()
@@ -84,6 +89,11 @@ def popular(user_id: Optional[str] = None, k: int = Query(DEFAULT_K, ge=1, le=MA
 @app.get("/v1/recommendations/usual")
 def usual(user_id: str, k: int = Query(DEFAULT_K, ge=1, le=MAX_K)):
     return service().usual_products(user_id, k)
+
+
+@app.get("/v1/recommendations/buy_again")
+def buy_again(user_id: str, k: int = Query(DEFAULT_K, ge=1, le=MAX_K)):
+    return service().buy_again_products(user_id, k)
 
 
 # ---------------------------------------------------------------- villagers

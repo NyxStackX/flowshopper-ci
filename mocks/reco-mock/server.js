@@ -12,7 +12,7 @@ const http = require("http");
 const { URL } = require("url");
 const fixtures = require("./fixtures.json");
 
-const CONTRACT_VERSION = "0.2.0";
+const CONTRACT_VERSION = "0.3.0";
 const PORT = Number(process.env.RECO_MOCK_PORT || 8000);
 const MODE = process.env.RECO_MOCK_MODE || "normal";
 const MAX_K = 10;
@@ -80,16 +80,18 @@ async function handle(req, res) {
     return send(res, 200, { feature: "popular", user_id: userId, items: list("popular", userId, k) });
   }
 
-  if (req.method === "GET" && path === "/v1/recommendations/usual") {
+  const personal = path.match(/^\/v1\/recommendations\/(usual|buy_again)$/);
+  if (req.method === "GET" && personal) {
+    const feature = personal[1];
     const k = parseK(url);
     if (!k) return error(res, 400, "invalid_parameter", `k must be an integer between 1 and ${MAX_K}.`);
     const userId = url.searchParams.get("user_id");
     if (!userId) return error(res, 400, "invalid_parameter", "user_id: Field required");
     if (!villagers.has(userId)) return error(res, 404, "unknown_villager", `No villager with id ${userId}.`);
     if (fixtures.new_villagers.includes(userId)) {
-      return error(res, 422, "not_enough_history", `Villager ${userId} has no order yet: no usual products to show.`);
+      return error(res, 422, "not_enough_history", `Villager ${userId} has no order yet: no ${feature} products to show.`);
     }
-    return send(res, 200, { feature: "usual", user_id: userId, items: list("usual", userId, k) });
+    return send(res, 200, { feature, user_id: userId, items: list(feature, userId, k) });
   }
 
   if (req.method === "POST" && path === "/v1/villagers") {

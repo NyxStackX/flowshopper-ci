@@ -7,7 +7,7 @@
 
 Only what the villager declared is used. Nothing is inferred from purchases.
 """
-from src.data import parse_allergens, split_list
+from src.data import _split, parse_allergens
 
 EDIBLE_CATEGORIES = {"Food", "Beverages", "Baby"}
 
@@ -20,8 +20,10 @@ DIET_LABELS = {
 
 
 def _as_allergens(value):
-    if value is None or isinstance(value, (set, frozenset, list, tuple)):
-        return set(value) if value is not None else None
+    if value is None:
+        return None
+    if isinstance(value, (set, frozenset, list, tuple)):
+        return set(value) or None
     return parse_allergens(value)
 
 
@@ -39,22 +41,24 @@ def is_safe(product_allergens, declared_allergens):
     return not (allergens & declared)
 
 
+def filter_safe(product_ids, declared, catalog_allergens):
+    return [p for p in product_ids if is_safe(catalog_allergens.get(p), declared)]
+
+
 def fits_diets(category, labels, declared_diets):
     """True when an edible product carries a label matching every declared diet."""
     diets = set(declared_diets or [])
     if not diets or category not in EDIBLE_CATEGORIES:
         return True
-    labels = labels if isinstance(labels, (set, frozenset)) else split_list(labels)
+    labels = labels if isinstance(labels, (set, frozenset)) else _split(labels)
     return all(labels & DIET_LABELS.get(diet, {diet}) for diet in diets)
 
 
 def exclusion_reason(product, villager):
     """Why a product is excluded for this villager, or None if it can be shown."""
-    if not is_safe(product["allergen_set"], villager.allergens):
-        if product["allergen_set"] is None:
-            return "allergens_unknown"
-        return "declared_allergen"
-    if not fits_diets(product["category"], product["label_set"], villager.diets):
+    if not is_safe(product["allergens"], villager.allergens):
+        return "allergens_unknown" if product["allergens"] is None else "declared_allergen"
+    if not fits_diets(product["category"], product["labels"], villager.diets):
         return "declared_diet"
     return None
 

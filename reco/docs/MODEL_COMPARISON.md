@@ -2,61 +2,69 @@
 
 ## Evaluation protocol
 
-Provisional protocol, the same for every feature (see DECISIONS.md, 2026-11-25):
+The same protocol for every feature (see DECISIONS.md, "Common evaluation protocol"):
 
-- held-out data: the last order of each of the 1,000 villagers;
-- training data: every order placed before it, nothing after, so no leakage;
+- training data: every order placed before 1 September 2026, so nothing from the future is used;
+- held-out data: the first order of each villager after that date;
+- 882 villagers with a history before the cutoff are evaluated; 52 villagers who only started after it are kept for cold start;
 - k = 5, because villagers get short lists;
-- metrics: Precision@5, Recall@5, NDCG@5, hit rate@5 (at least one right product in the list) and catalog coverage (share of the 896 products shown at least once);
-- the allergen and diet filter is applied before ranking, as in production.
+- metrics: Precision@5, Recall@5, NDCG@5, hit rate (at least one right product in the list) and the average number of products suggested;
+- the allergen filter is applied before ranking, as in production: an unknown allergen field is never safe for a villager who declared an allergen.
 
 Reproduce, from `reco/`:
 
 ```bash
-python -m src.evaluate --json docs/results_baselines.json
+python scripts/evaluate_feature1.py      # about 1 s
+python scripts/evaluate_feature2.py      # under a minute, the random forest is the slowest
 ```
-
-Runs in about 8 seconds on a laptop.
 
 ## Trending and usual products
 
-Results (all 1,000 villagers):
-
 ```
-Approach                     P@5     R@5     NDCG@5   Hit@5   Coverage
-popular / order_count        0.168   0.045   0.174    0.568   1.8 %
-popular / distinct_buyers    0.147   0.040   0.157    0.518   1.8 %
-popular / recent_buyers      0.170   0.046   0.175    0.581   1.8 %
-usual / frequency            0.729   0.209   0.744    0.956   57.3 %
-usual / last_orders          0.759   0.218   0.771    0.955   56.3 %
-usual / recency_weighted     0.761   0.220   0.772    0.956   58.6 %
-```
-
-Settings tested for "usual":
-
-```
-recency_weighted, half-life 14 days    NDCG@5 0.764
-recency_weighted, half-life 30 days    NDCG@5 0.772   <- chosen
-recency_weighted, half-life 60 days    NDCG@5 0.768
-recency_weighted, half-life 120 days   NDCG@5 0.764
-last_orders, last 5 orders             NDCG@5 0.767
-last_orders, last 10 orders            NDCG@5 0.771
-last_orders, last 20 orders            NDCG@5 0.761
+Approach               P@5     R@5     NDCG@5   Hit@5
+popular_buyers         0.154   0.040   0.163    0.536
+popular_purchases      0.172   0.045   0.181    0.587
+popular_buyers_30d     0.172   0.044   0.179    0.578   <- served
+usual                  0.789   0.216   0.809    0.990
+usual_last10           0.815   0.224   0.826    0.991
+usual_decay5           0.818   0.225   0.829    0.992   <- served, baseline of the next features
 ```
 
 What the figures say:
 
-- Personal history is by far the strongest signal: 3.8 of the 5 usual products are in the next order, against less than 1 for the island's bestsellers. This is the bar "Buy it again" and "Picked for you" must beat.
-- "Popular" by distinct villagers alone is the weakest definition. Counting only the last 30 days gives the best list: what is popular now matters more than what was popular a year ago.
-- For "usual", recent purchases matter more than old ones: weighting by recency beats plain frequency (+2.8 NDCG points). A product bought 3 times last month ranks above one bought 10 times last year.
-- The differences between the three usual definitions are small (under 3 points). Recency weighting is kept because it is the best on every metric and answers the "last month vs last year" question of the subject.
-- Coverage of "popular" is 1.8 %: the same 16 products for everyone. This is expected for a baseline and is the reason for the discovery feature.
+- Personal history is by far the strongest signal: about 4 of the 5 usual products are in the next order, against less than 1 for the island's bestsellers. This is the bar the next features must beat.
+- Counting villagers or purchases gives almost the same "popular" list; counting only the last 30 days keeps what is popular now and gives the same quality (0.179 against 0.181, within noise). It is the list served, with the reason "Bought by 220 villagers this month".
+- For "usual", recent orders matter more than old ones: a weight halved every 5 orders beats plain frequency by 2 NDCG points.
 
-Chosen: `popular / recent_buyers` and `usual / recency_weighted` (half-life 30 days).
+## Buy it again
+
+A binary classifier: for a villager and a product they already bought, will it be in their next order? Features only come from the orders placed before the predicted one (frequency, recency, regularity, overdue ratio, size of recent baskets, price and category of the product). About 395,000 training examples, 28 % positive: imbalanced, so ranking metrics and average precision are used rather than accuracy.
+
+```
+Approach                       P@5     R@5     NDCG@5   Avg. precision   ROC-AUC   Fit
+Baseline: usual_decay5         0.818   0.225   0.829    -                -         -
+buy_again_logreg               0.812   0.222   0.821    0.773            0.899     3.4 s
+buy_again_rf                   0.831   0.232   0.839    0.798            0.912     46.7 s
+buy_again_hgb                  0.829   0.232   0.836    0.800            0.912     9.6 s   <- served
+```
+
+- Logistic regression does not beat the baseline: a linear model cannot combine "bought often" with "not bought for a while".
+- Both tree models beat the baseline. Gradient boosting is kept: same quality as the random forest (0.836 against 0.839 NDCG@5, same ROC-AUC) for a training 5 times faster.
+
+Confidence threshold (random forest, same behavior expected for gradient boosting):
+
+```
+min_proba   Precision of what is shown   Avg. suggested   Villagers with no suggestion
+0.0         0.836                        4.97             0.0 %
+0.5         0.847                        4.86             0.1 %
+0.7         0.858                        4.47             2.3 %   <- served
+0.8         0.880                        3.00             17.7 %
+```
+
+At 0.7 the store stays quiet for 2.3 % of the villagers instead of suggesting the wrong products, and still shows 4 to 5 products to almost everyone.
 
 ## Remaining features
 
-- Buy it again: to compare (logistic regression, random forest, gradient boosting) against `usual / recency_weighted`.
 - Similar products: to compare (TF-IDF on text, numeric similarity, weighted combination).
 - Recommended for you: to compare (item-based kNN, matrix factorization, hybrid with content).
-- Cold start: to measure by number of orders placed (popularity fallback, stated preferences + content).
+- Cold start: to measure on the 52 new villagers, by number of orders placed.
