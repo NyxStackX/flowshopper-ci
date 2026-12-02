@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { fetchRecommendations, sendEvents } from '../api.js';
 import { useVillager } from '../state/villager.jsx';
+import { Link } from 'react-router-dom';
 import ProductCard from '../ProductCard.jsx';
+import { Icon } from '../visual.jsx';
 
 export function useRecommendations(feature, params, enabled = true) {
   const [state, setState] = useState({ status: 'loading', items: [] });
@@ -38,7 +40,7 @@ export function recommendationEvent(type, villagerId, feature, productId) {
   };
 }
 
-export default function Suggestions({ feature, title, subtitle, params, limit = 5, enabled = true, headingLevel = 2 }) {
+export default function Suggestions({ feature, title, subtitle, params, limit = 6, enabled = true, headingLevel = 2, tone = 'cream' }) {
   const { villagerId, profile } = useVillager();
   const [state, setState] = useRecommendations(feature, params, enabled);
   const shown = state.items.slice(0, profile.display.fewerSuggestions ? 3 : limit);
@@ -54,18 +56,21 @@ export default function Suggestions({ feature, title, subtitle, params, limit = 
   }
 
   return (
-    <section aria-labelledby={`${feature}-title`} className="section">
-      <div className="section__head">
-        <div>
-          <Heading id={`${feature}-title`} className="section__title">{title}</Heading>
-          {subtitle && <p className="section__subtitle">{subtitle}</p>}
+    <section aria-labelledby={`${feature}-title`} className={`showcase showcase--${tone}`}>
+      <div className="showcase__inner">
+        <div className="showcase__panel">
+          <Heading id={`${feature}-title`} className="showcase__title">{title}</Heading>
+          {subtitle && <p className="showcase__subtitle">{subtitle}</p>}
+          <Link to="/aisles" className="button button--dark">
+            <Icon name="Storefront" size={20} />Browse the store
+          </Link>
         </div>
-      </div>
-      <div className="grid">
-        {shown.map((product) => (
-          <ProductCard key={product.id} product={product} reason={product.reason}
-            onDismiss={() => dismiss(product.id)} />
-        ))}
+        <div className="showcase__cards">
+          {shown.map((product) => (
+            <ProductCard key={product.id} product={product} reason={product.reason}
+              onDismiss={() => dismiss(product.id)} />
+          ))}
+        </div>
       </div>
     </section>
   );

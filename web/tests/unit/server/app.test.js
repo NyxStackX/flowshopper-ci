@@ -33,6 +33,13 @@ describe('store API', () => {
     expect(response.body.items.map((p) => p.id)).toEqual(['FS-0001', 'FS-0003']);
   });
 
+  it('lists the aisles with their number of products', async () => {
+    const response = await request(app).get('/api/aisles');
+    expect(response.body.items).toEqual([
+      { name: 'Bakery', count: 1 }, { name: 'Frozen', count: 1 }, { name: 'Cleaning', count: 1 },
+    ]);
+  });
+
   it('returns one product by id', async () => {
     const response = await request(app).get('/api/products/FS-0003');
     expect(response.body.name).toBe('Sparkle Cove Dish soap');

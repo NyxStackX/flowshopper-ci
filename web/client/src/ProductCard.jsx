@@ -1,12 +1,7 @@
-// One product, as drawn in docs/mockups/01-home-desktop.png.
-// With a reason, it is a suggestion: it says why, and can be hidden with "Not now".
+// One product card. With a reason, it is a suggestion: it says why, and can be hidden with "Not now".
 import { Link } from 'react-router-dom';
 import { useCart } from './state/cart.jsx';
-
-const TINTS = {
-  Bakery: 'peach', 'Dairy & Eggs': 'sky', 'Fruits & Vegetables': 'mint', Frozen: 'lilac',
-  'Water & Soft Drinks': 'sky', 'Juices & Smoothies': 'peach', 'Meat & Fish': 'rose',
-};
+import { Icon, LABEL_NAMES, ProductArt, ribbonFor } from './visual.jsx';
 
 export function shortName(product) {
   // The CSV repeats the brand at the start of the name: show it once, above.
@@ -17,35 +12,39 @@ export function shortName(product) {
 
 export default function ProductCard({ product, reason, onDismiss }) {
   const cart = useCart();
-  const tint = TINTS[product.subcategory] || 'neutral';
+  const ribbon = ribbonFor(product);
+  const tags = (product.labels || []).filter((label) => label !== 'organic').slice(0, 2);
   return (
-    <article className="card">
-      <div className={`card__image card__image--${tint}`}>
-        <span>{product.subcategory}</span>
-        {onDismiss && (
-          <button type="button" className="card__dismiss" onClick={onDismiss}
-            aria-label={`Not now: hide ${product.name} from suggestions`}>
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-              strokeWidth="2.6" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        )}
+    <article className={`card${product.in_stock ? '' : ' card--out'}`}>
+      {ribbon && <span className={`ribbon${product.in_stock ? '' : ' ribbon--out'}`}>{ribbon}</span>}
+      {onDismiss && (
+        <button type="button" className="card__dismiss" onClick={onDismiss}
+          aria-label={`Not now: hide ${product.name} from suggestions`}>
+          <Icon name="X" size={18} weight="bold" />
+        </button>
+      )}
+      <ProductArt product={product} />
+      <div className="card__body">
+        <p className="card__brand">{product.brand}</p>
+        <h3 className="card__name">
+          <Link to={`/products/${product.id}`} className="card__link">{shortName(product)}</Link>
+        </h3>
+        {reason && <p className="card__reason"><Icon name="Sparkle" size={14} weight="fill" />{reason}</p>}
       </div>
-      <p className="card__brand">{product.brand}</p>
-      <h3 className="card__name">
-        <Link to={`/products/${product.id}`} className="card__link">{shortName(product)}</Link>
-      </h3>
-      {reason && <p className="card__reason">{reason}</p>}
+      <div className="card__price-row">
+        <span className="card__unit">{product.unit_price_bells} bells {product.unit_price_basis}</span>
+        <span className="card__price">{product.price_bells} bells</span>
+      </div>
       <div className="card__footer">
-        <div>
-          <span className="card__price">{product.price_bells} bells</span>
-          <span className="card__unit">
-            {product.unit_price_bells} bells {product.unit_price_basis}
-          </span>
-        </div>
+        {tags.length > 0 ? (
+          <ul className="tags" aria-label="Labels">
+            {tags.map((label) => <li key={label} className="tag">{LABEL_NAMES[label] || label}</li>)}
+          </ul>
+        ) : <span />}
         {product.in_stock ? (
-          <button type="button" className="button" onClick={() => cart.add(product)}
+          <button type="button" className="add-button" onClick={() => cart.add(product)}
             aria-label={`Add ${product.name} to cart`}>
-            Add
+            <Icon name="Basket" size={20} weight="bold" />
           </button>
         ) : (
           <span className="card__out">Out of stock</span>

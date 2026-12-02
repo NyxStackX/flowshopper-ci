@@ -5,6 +5,7 @@ import Suggestions from '../components/Suggestions.jsx';
 import { shortName } from '../ProductCard.jsx';
 import { useCart } from '../state/cart.jsx';
 import { useVillager } from '../state/villager.jsx';
+import { LABEL_NAMES, ProductArt, ribbonFor } from '../visual.jsx';
 
 // Why this product may not suit the villager, from what they declared only.
 export function allergenWarning(product, declared) {
@@ -48,19 +49,27 @@ export default function Product() {
   const needsReplacement = Boolean(warning) || !product.in_stock;
 
   return (
-    <div className="stack">
+    <div className="container page stack">
       <nav aria-label="Breadcrumb" className="breadcrumb">
         <Link to="/">Home</Link> <span aria-hidden="true">/</span>{' '}
         <Link to={`/aisles/${encodeURIComponent(product.subcategory)}`}>{product.subcategory}</Link>
       </nav>
 
       <div className="product">
-        <div className="product__image card__image--neutral" aria-hidden="true">Product photo</div>
+        <div className="product__media">
+          {ribbonFor(product) && <span className={`ribbon ribbon--large${product.in_stock ? '' : ' ribbon--out'}`}>{ribbonFor(product)}</span>}
+          <ProductArt product={product} size="large" />
+        </div>
         <div className="product__info">
           <div>
             <p className="card__brand">{product.brand}</p>
             <h1 className="product__title">{shortName(product)}</h1>
           </div>
+          {product.labels.length > 0 && (
+            <ul className="tags" aria-label="Labels">
+              {product.labels.map((label) => <li key={label} className="tag">{LABEL_NAMES[label] || label}</li>)}
+            </ul>
+          )}
           <p className="product__price">
             {product.price_bells} bells <span className="muted">{product.unit_price_bells} bells {product.unit_price_basis}</span>
           </p>
@@ -74,7 +83,7 @@ export default function Product() {
             <dt>Allergens</dt>
             <dd>{product.allergens === null ? 'Not listed' : product.allergens.join(', ') || 'None'}</dd>
             <dt>Labels</dt>
-            <dd>{product.labels.length ? product.labels.join(', ') : 'None'}</dd>
+            <dd>{product.labels.length ? product.labels.map((label) => LABEL_NAMES[label] || label).join(', ') : 'None'}</dd>
             {product.nutriscore && <><dt>Nutri-Score</dt><dd>{product.nutriscore}</dd></>}
             <dt>Availability</dt>
             <dd>{product.in_stock ? `In stock, ${product.stock} left` : 'Out of stock'}</dd>
@@ -84,7 +93,7 @@ export default function Product() {
               <label htmlFor="qty" className="sr-only">Quantity</label>
               <input id="qty" type="number" min="1" max="99" value={quantity} className="qty"
                 onChange={(event) => setQuantity(Math.max(1, Number(event.target.value) || 1))} />
-              <button type="button" className="button button--large"
+              <button type="button" className="button button--dark button--large"
                 onClick={() => { cart.add(product, quantity); setAdded(`${quantity} added to your cart.`); }}>
                 Add to cart
               </button>
@@ -100,8 +109,8 @@ export default function Product() {
         feature="similar"
         title={needsReplacement ? 'Replace with' : 'Similar products'}
         subtitle={needsReplacement ? 'Close products that suit what you declared' : undefined}
-        params={{ user_id: villagerId, product_id: product.id, k: 4 }}
-        limit={4}
+        params={{ user_id: villagerId, product_id: product.id, k: 3 }}
+        limit={3}
       />
     </div>
   );

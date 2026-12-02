@@ -19,7 +19,7 @@ export default function Search() {
   }, [q]);
 
   return (
-    <div className="stack">
+    <div className="container page stack">
       <h1 className="title">{q ? `Results for "${q}"` : 'Search'}</h1>
       {state.status === 'loading' && <p role="status">Searching...</p>}
       {state.status === 'error' && <p role="alert" className="alert">The search failed. {state.error}</p>}

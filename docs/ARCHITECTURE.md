@@ -24,6 +24,7 @@ The full diagram will be completed as each part is built.
 ### Browsing and recommendations (fallback included)
 
 1. The store calls `GET /api/products` on the web server (aisle filter, or `q` for search).
+   The home page also calls `GET /api/aisles` for the aisle tiles and their number of products.
 2. The web server answers from the catalog held in memory, read once from the CSV file at start-up.
 3. For suggestions, the store calls `GET /api/recommendations/<feature>` on the web server, never the recommendation API directly.
 4. The web server calls the recommendation API (`RECO_API_URL`, the real one or `mocks/reco-mock`) and waits at most `RECO_TIMEOUT_MS` (800 ms by default).

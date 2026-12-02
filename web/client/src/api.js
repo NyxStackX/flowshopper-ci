@@ -17,6 +17,10 @@ export async function fetchProducts(params) {
   return (await getJson(`/api/products${query(params)}`)).items;
 }
 
+export async function fetchAisles() {
+  return (await getJson('/api/aisles')).items;
+}
+
 export function fetchProduct(id) {
   return getJson(`/api/products/${encodeURIComponent(id)}`);
 }

@@ -49,6 +49,13 @@ export function createApp({ catalog, clientDist, reco }) {
     res.json({ count: items.length, items });
   });
 
+  // GET /api/aisles: each aisle with its number of products, in catalog order.
+  app.get('/api/aisles', (_req, res) => {
+    const counts = new Map();
+    for (const product of catalog) counts.set(product.subcategory, (counts.get(product.subcategory) || 0) + 1);
+    res.json({ items: [...counts].map(([name, count]) => ({ name, count })) });
+  });
+
   app.get('/api/products/:id', (req, res) => {
     const product = byId.get(req.params.id);
     if (!product) return sendError(res, 404, 'unknown_product', `No product with id ${req.params.id}.`);

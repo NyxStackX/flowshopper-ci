@@ -5,7 +5,7 @@ import { useVillager } from '../state/villager.jsx';
 export default function Account() {
   const { villagerId, profile, setConsent } = useVillager();
   return (
-    <div className="stack narrow">
+    <div className="container page stack narrow">
       <h1 className="title">Your account</h1>
       <p className="muted">Shopping as {villagerId}.</p>
       <fieldset className="panel">

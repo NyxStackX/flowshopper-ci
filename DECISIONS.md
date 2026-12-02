@@ -9,6 +9,14 @@ Newest first. One entry per decision, with this structure:
 4. **Impact**: on each team's work and on the planning.
 5. **Contract change**: none, or the new contract version.
 
+## 2026-12-02 - New look of the store
+
+1. **Context**: once built, the store looked too basic to Lina: the font and the layout did not reflect the project. The defense is in a few days, so the look had to be settled now.
+2. **Positions**: three directions were compared (editorial serif, elegant boutique, modern grotesque). Lina chose the modern grotesque one and pointed to a specialist fruit retailer's site as the model for the layout.
+3. **Decision**: a warm market look: cream background, Bricolage Grotesque with bold condensed titles, black buttons, product cards with a corner ribbon and a drawing on a pastel disc, rows of suggestions next to a big title panel, aisle tiles and a black footer. Details in `docs/DESIGN.md`. It replaces the look of the 2026-11-25 mockups. Decided by Lina.
+4. **Impact**: only the Web team's screens change. The catalog has no photos, so products are drawn from their name and aisle. A small `GET /api/aisles` route gives each aisle its number of products. The other members reuse the same components and tokens for their screens.
+5. **Contract change**: none.
+
 ## 2026-12-02 - Suggestions in the store: fallback, consent and demo sign-in
 
 1. **Context**: the store now shows suggestions. It must keep working when the recommendation system is down, respect the personalization consent, and needs a villager before the real sign-in exists.
