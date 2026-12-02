@@ -19,4 +19,6 @@ export const config = {
   sitePort: Number(process.env.SITE_PORT || 3000),
   catalogPath: resolveFromRepo(process.env.CATALOG_PATH, 'reco/data/flowshopper_catalog.csv'),
   clientDist: path.join(webDir, 'dist'),
+  recoApiUrl: (process.env.RECO_API_URL || 'http://localhost:8000').replace(/\/$/, ''),
+  recoTimeoutMs: Number(process.env.RECO_TIMEOUT_MS || 800),
 };

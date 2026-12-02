@@ -1,73 +1,58 @@
-import { useEffect, useMemo, useState } from 'react';
-import { fetchProducts } from './api.js';
-import ProductCard from './ProductCard.jsx';
+import { Link, Route, Routes } from 'react-router-dom';
+import Header from './components/Header.jsx';
+import { DEMO_VILLAGERS, useVillager } from './state/villager.jsx';
+import Home from './pages/Home.jsx';
+import Catalog from './pages/Catalog.jsx';
+import Search from './pages/Search.jsx';
+import Product from './pages/Product.jsx';
+import Cart from './pages/Cart.jsx';
+import Account from './pages/Account.jsx';
+
+function Footer() {
+  const { villagerId, switchVillager } = useVillager();
+  return (
+    <footer className="footer">
+      <div className="footer__inner">
+        <span className="footer__brand">flowshopper</span>
+        <Link to="/account">My data</Link>
+        <label className="footer__demo">
+          Demo sign-in
+          <select value={villagerId} onChange={(event) => switchVillager(event.target.value)}>
+            {DEMO_VILLAGERS.map((id) => <option key={id} value={id}>{id}</option>)}
+          </select>
+        </label>
+      </div>
+    </footer>
+  );
+}
+
+function NotFound() {
+  return (
+    <div className="stack">
+      <h1 className="title">Page not found</h1>
+      <p><Link to="/">Back to the store</Link></p>
+    </div>
+  );
+}
 
 export default function App() {
-  const [products, setProducts] = useState([]);
-  const [status, setStatus] = useState('loading'); // loading | ready | error
-  const [error, setError] = useState('');
-  const [aisle, setAisle] = useState('All');
-
-  useEffect(() => {
-    fetchProducts()
-      .then((items) => { setProducts(items); setStatus('ready'); })
-      .catch((err) => { setError(err.message); setStatus('error'); });
-  }, []);
-
-  const aisles = useMemo(
-    () => ['All', ...new Set(products.map((product) => product.subcategory))],
-    [products],
-  );
-  const shown = aisle === 'All' ? products : products.filter((p) => p.subcategory === aisle);
-
   return (
     <>
-      <header className="header">
-        <div className="header__inner">
-          <a href="/" className="logo">
-            <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-              <rect width="30" height="30" rx="8" fill="#5B2FD6" />
-              <path d="M9 20V10h11M9 15h8" fill="none" stroke="#FFFFFF" strokeWidth="2.6"
-                strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            flowshopper
-          </a>
-        </div>
-      </header>
-
-      <main className="main">
-        <h1 className="title">All products</h1>
-
-        {status === 'ready' && (
-          <nav aria-label="Aisles" className="aisles">
-            {aisles.map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="chip"
-                aria-pressed={aisle === name}
-                onClick={() => setAisle(name)}
-              >
-                {name}
-              </button>
-            ))}
-          </nav>
-        )}
-
-        {status === 'loading' && <p role="status">Loading the catalog...</p>}
-        {status === 'error' && (
-          <p role="alert" className="alert">The catalog could not be loaded. {error}</p>
-        )}
-
-        {status === 'ready' && (
-          <>
-            <p className="count" role="status">{shown.length} products</p>
-            <div className="grid">
-              {shown.map((product) => <ProductCard key={product.id} product={product} />)}
-            </div>
-          </>
-        )}
+      <a href="#main" className="skip-link">Skip to content</a>
+      <Header />
+      <main id="main" className="main" tabIndex="-1">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/aisles" element={<Catalog />} />
+          <Route path="/aisles/:aisle" element={<Catalog />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/products/:id" element={<Product />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/account" element={<Account />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
       </main>
+      <Footer />
     </>
   );
 }

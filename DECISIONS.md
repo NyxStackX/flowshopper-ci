@@ -9,6 +9,14 @@ Newest first. One entry per decision, with this structure:
 4. **Impact**: on each team's work and on the planning.
 5. **Contract change**: none, or the new contract version.
 
+## 2026-12-02 - Suggestions in the store: fallback, consent and demo sign-in
+
+1. **Context**: the store now shows suggestions. It must keep working when the recommendation system is down, respect the personalization consent, and needs a villager before the real sign-in exists.
+2. **Positions**: the store could call the recommendation API directly from the browser, or through the web server. "Popular on the island" could be sent with or without the villager id when the personalization consent is not given.
+3. **Decision**: the browser only talks to the web server, which calls the recommendation API with a time limit (`RECO_TIMEOUT_MS`) and answers `available: false` on any failure. Personal rows and events need the personalization consent. "Popular" is sent with the villager id even without that consent, only so that products with an allergen they declared are removed: safety first, nothing else is personalized. Until the sign-in step, a "Demo sign-in" list in the footer picks the villager. Decided by Lina.
+4. **Impact**: the AI team's API is never exposed to browsers. The server member replaces the demo sign-in with the real one and keeps the same villager ids.
+5. **Contract change**: none.
+
 ## 2026-11-27 - Web stack: React, Vite and Express
 
 1. **Context**: step 2 of the Web plan starts the site. The stack had to be chosen before any screen is built.

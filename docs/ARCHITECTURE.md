@@ -23,13 +23,19 @@ The full diagram will be completed as each part is built.
 
 ### Browsing and recommendations (fallback included)
 
-1. The store calls `GET /api/products` on the web server.
+1. The store calls `GET /api/products` on the web server (aisle filter, or `q` for search).
 2. The web server answers from the catalog held in memory, read once from the CSV file at start-up.
-3. Recommendations and their fallback are added at step 9 of the Web plan.
+3. For suggestions, the store calls `GET /api/recommendations/<feature>` on the web server, never the recommendation API directly.
+4. The web server calls the recommendation API (`RECO_API_URL`, the real one or `mocks/reco-mock`) and waits at most `RECO_TIMEOUT_MS` (800 ms by default).
+5. On an answer, it adds the catalog fields each card needs (brand, unit price, aisle) and returns `available: true`.
+6. On an error, a timeout or no answer, it returns `available: false` with no items. The store then hides the suggestion rows and shows one short message; search, aisles, product pages and the cart keep working.
+7. A known villager with no history (`422 not_enough_history`) is not a failure: the row is simply empty.
+
+Personal rows ("Don't forget", "Your usual products", "Redo my usual cart") are only requested once the villager gave the personalization consent. "Popular on the island" is always shown; the villager id is sent with it only so that the recommendation system can remove products with an allergen the villager declared (see DECISIONS.md).
 
 ### Events
 
-To be written at step 4 (first event and batching).
+When a villager hides a suggestion ("Not now"), and only if they gave the personalization consent, the store sends a `recommendation_dismissed` event (CONTRACT.md, section 4) to `POST /api/events` with `navigator.sendBeacon`, so it is delivered even if the page is closed right after. The web server answers `202` at once and forwards the batch to the recommendation API in the background. Batching, retries and the other events come with the collection step.
 
 ### Payment
 
@@ -66,4 +72,6 @@ To be measured at step 12, on both teams' machines, before and after optimizatio
 ## 7. Known limits
 
 - The catalog is read only at start-up: a change to the CSV file needs a restart of the server.
-- There is no search, cart or sign-in yet.
+- Until the real sign-in exists, the villager is picked with a "Demo sign-in" list in the footer, and the cart, consents and declared preferences are kept in the browser (`localStorage`), per villager.
+- Search matches words in the name, brand, aisle and description; it does not correct typos yet, and its results are not yet reordered for the villager.
+- Payment is not connected yet: the Pay button of the cart is disabled.

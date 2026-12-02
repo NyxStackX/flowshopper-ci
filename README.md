@@ -26,7 +26,8 @@ Everything runs locally. No external AI service is used; the only external servi
 payment provider, in test mode.
 
 > **Current status**: the repository is a skeleton. The `reco/` API starts and its tests pass.
-> The site shows the catalog by aisle. The five features, the rest of the site, the back-office
+> The store has search, product pages, a cart and suggestions with their reason, and keeps working
+> without suggestions. Sign-in, payment, the back-office
 > and the simulator are still to be implemented.
 > Parts that do not work yet are marked **(not implemented yet)** below.
 
@@ -110,7 +111,7 @@ One command per part, each from the repository root.
 | Back-office | served by the web server **(not implemented yet)** | http://localhost:3001 |
 | Simulator | **(not implemented yet)** | - |
 | Webhook forwarding | `stripe listen --forward-to localhost:3000/webhooks/stripe` **(route not implemented yet)** | - |
-| Mock of the recommendation API | `node mocks/reco-mock/server.js` **(not implemented yet)** | http://localhost:8000 |
+| Mock of the recommendation API | `node mocks/reco-mock/server.js` | http://localhost:8000 |
 | Mock of the site's events | `python mocks/web-mock/send_events.py` **(not implemented yet)** | - |
 
 Start the recommendation API (or its mock) before the site. If it is unreachable, the site is

@@ -1,0 +1,219 @@
+{
+  "villagers": [
+    "V-0001",
+    "V-0002",
+    "V-0003",
+    "V-0004",
+    "V-0005"
+  ],
+  "new_villagers": [],
+  "event_types": [
+    "recommendation_shown",
+    "recommendation_clicked",
+    "recommendation_dismissed",
+    "added_to_cart",
+    "order_confirmed"
+  ],
+  "popular": [
+    {
+      "product_id": "FS-0084",
+      "name": "Flowshopper Basics Lactose-free milk 1 L",
+      "price_bells": 133,
+      "reason": "Bought by 220 villagers this month",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0091",
+      "name": "Flowshopper Basics Soy drink 1 L",
+      "price_bells": 176,
+      "reason": "Bought by 208 villagers this month",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0164",
+      "name": "Coral Bay Gourmet Romaine lettuce 1 piece",
+      "price_bells": 174,
+      "reason": "Bought by 203 villagers this month",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0131",
+      "name": "Flowshopper Basics Margherita pizza 350 g",
+      "price_bells": 292,
+      "reason": "Bought by 198 villagers this month",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0149",
+      "name": "Coral Bay Gourmet Avocados pack of 4",
+      "price_bells": 605,
+      "reason": "Bought by 176 villagers this month",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0244",
+      "name": "Island Harvest Salad mix 150 g",
+      "price_bells": 198,
+      "reason": "Bought by 163 villagers this month",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0212",
+      "name": "Flowshopper Basics Cucumber 1 piece",
+      "price_bells": 76,
+      "reason": "Bought by 162 villagers this month",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0240",
+      "name": "Island Harvest Kiwis pack of 6",
+      "price_bells": 259,
+      "reason": "Bought by 162 villagers this month",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0027",
+      "name": "Island Harvest Tortilla wraps pack of 8",
+      "price_bells": 237,
+      "reason": "Bought by 159 villagers this month",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0010",
+      "name": "Driftwood Farms Tortilla wraps pack of 8",
+      "price_bells": 285,
+      "reason": "Bought by 155 villagers this month",
+      "in_stock": true
+    }
+  ],
+  "usual": [
+    {
+      "product_id": "FS-0043",
+      "name": "Coral Bay Gourmet Vanilla custard dessert 4-pack 400 g",
+      "price_bells": 315,
+      "reason": "In 9 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0016",
+      "name": "Flowshopper Basics Croissants pack of 4",
+      "price_bells": 201,
+      "reason": "In 9 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0238",
+      "name": "Island Harvest Golden apples 1 kg",
+      "price_bells": 274,
+      "reason": "In 8 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0081",
+      "name": "Flowshopper Basics Free-range eggs pack of 6",
+      "price_bells": 175,
+      "reason": "In 8 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0100",
+      "name": "Seashell Dairy Rice drink 1 L",
+      "price_bells": 233,
+      "reason": "In 7 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0046",
+      "name": "Driftwood Farms Brie cheese 200 g",
+      "price_bells": 372,
+      "reason": "In 6 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0056",
+      "name": "Driftwood Farms Grated Parmesan cheese 200 g",
+      "price_bells": 319,
+      "reason": "In 5 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0286",
+      "name": "Island Harvest Ground beef 500 g",
+      "price_bells": 585,
+      "reason": "In 5 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0166",
+      "name": "Coral Bay Gourmet Salad mix 150 g",
+      "price_bells": 314,
+      "reason": "In 4 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0027",
+      "name": "Island Harvest Tortilla wraps pack of 8",
+      "price_bells": 237,
+      "reason": "In 3 of your last 10 orders",
+      "in_stock": true
+    }
+  ],
+  "buy_again": [
+    {
+      "product_id": "FS-0043",
+      "name": "Coral Bay Gourmet Vanilla custard dessert 4-pack 400 g",
+      "price_bells": 315,
+      "reason": "You bought it in 9 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0016",
+      "name": "Flowshopper Basics Croissants pack of 4",
+      "price_bells": 201,
+      "reason": "You bought it in 9 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0081",
+      "name": "Flowshopper Basics Free-range eggs pack of 6",
+      "price_bells": 175,
+      "reason": "You bought it in 8 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0238",
+      "name": "Island Harvest Golden apples 1 kg",
+      "price_bells": 274,
+      "reason": "You bought it in 8 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0022",
+      "name": "Island Harvest Brioche loaf 400 g",
+      "price_bells": 283,
+      "reason": "You bought it in 3 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0056",
+      "name": "Driftwood Farms Grated Parmesan cheese 200 g",
+      "price_bells": 319,
+      "reason": "You bought it in 5 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0100",
+      "name": "Seashell Dairy Rice drink 1 L",
+      "price_bells": 233,
+      "reason": "You bought it in 7 of your last 10 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0166",
+      "name": "Coral Bay Gourmet Salad mix 150 g",
+      "price_bells": 314,
+      "reason": "You bought it in 4 of your last 10 orders",
+      "in_stock": true
+    }
+  ]
+}

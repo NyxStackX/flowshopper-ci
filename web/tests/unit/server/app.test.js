@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../../../server/app.js';
+import { createApp, searchProducts } from '../../../server/app.js';
 
 const catalog = [
-  { id: 'FS-0001', name: 'Baguette', category: 'Food', subcategory: 'Bakery' },
-  { id: 'FS-0002', name: 'Frozen peas', category: 'Food', subcategory: 'Frozen' },
-  { id: 'FS-0003', name: 'Soap', category: 'Household', subcategory: 'Cleaning' },
+  { id: 'FS-0001', name: 'Coral Bay Gourmet Baguette 1 piece', brand: 'Coral Bay Gourmet', category: 'Food', subcategory: 'Bakery', description: 'Golden crust', in_stock: true },
+  { id: 'FS-0002', name: 'Island Harvest Frozen peas 1 kg', brand: 'Island Harvest', category: 'Food', subcategory: 'Frozen', description: 'Sweet peas', in_stock: true },
+  { id: 'FS-0003', name: 'Sparkle Cove Dish soap', brand: 'Sparkle Cove', category: 'Household', subcategory: 'Cleaning', description: 'For a golden shine', in_stock: false },
 ];
 const app = createApp({ catalog });
 
@@ -28,9 +28,14 @@ describe('store API', () => {
     expect(frozen.body.items.map((p) => p.id)).toEqual(['FS-0002']);
   });
 
+  it('searches, with matches in the name first', async () => {
+    const response = await request(app).get('/api/products?q=golden');
+    expect(response.body.items.map((p) => p.id)).toEqual(['FS-0001', 'FS-0003']);
+  });
+
   it('returns one product by id', async () => {
     const response = await request(app).get('/api/products/FS-0003');
-    expect(response.body.name).toBe('Soap');
+    expect(response.body.name).toBe('Sparkle Cove Dish soap');
   });
 
   it('gives an explicit error for an unknown product', async () => {
@@ -43,5 +48,68 @@ describe('store API', () => {
     const response = await request(app).get('/api/nothing');
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe('unknown_route');
+  });
+});
+
+describe('searchProducts', () => {
+  it('needs every word and ignores accents and case', () => {
+    expect(searchProducts(catalog, 'FROZEN PEAS').map((p) => p.id)).toEqual(['FS-0002']);
+    expect(searchProducts(catalog, 'baguétte').map((p) => p.id)).toEqual(['FS-0001']);
+    expect(searchProducts(catalog, 'peas soap')).toEqual([]);
+    expect(searchProducts(catalog, '   ')).toEqual([]);
+  });
+});
+
+describe('recommendations', () => {
+  it('adds the catalog fields to each suggestion and drops unknown products', async () => {
+    const reco = {
+      recommendations: vi.fn().mockResolvedValue({
+        available: true,
+        items: [
+          { product_id: 'FS-0002', reason: 'In 4 of your last 10 orders', in_stock: true },
+          { product_id: 'FS-9999', reason: 'Not in this catalog' },
+        ],
+      }),
+    };
+    const response = await request(createApp({ catalog, reco })).get('/api/recommendations/usual?user_id=V-0003&k=5');
+    expect(reco.recommendations).toHaveBeenCalledWith('usual', { user_id: 'V-0003', k: '5', product_id: undefined });
+    expect(response.body.available).toBe(true);
+    expect(response.body.items).toHaveLength(1);
+    expect(response.body.items[0]).toMatchObject({ id: 'FS-0002', subcategory: 'Frozen', reason: 'In 4 of your last 10 orders' });
+  });
+
+  it('answers without suggestions when the recommendation system is down', async () => {
+    const reco = { recommendations: vi.fn().mockResolvedValue({ available: false, items: [], message: 'down' }) };
+    const response = await request(createApp({ catalog, reco })).get('/api/recommendations/popular');
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ available: false, items: [] });
+  });
+
+  it('answers without suggestions when no recommendation system is configured', async () => {
+    const response = await request(app).get('/api/recommendations/popular');
+    expect(response.body).toMatchObject({ available: false, items: [] });
+  });
+
+  it('rejects an unknown feature', async () => {
+    const response = await request(app).get('/api/recommendations/everything');
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe('unknown_feature');
+  });
+});
+
+describe('events', () => {
+  it('answers at once and forwards the batch', async () => {
+    const reco = { sendEvents: vi.fn().mockResolvedValue({ delivered: true }) };
+    const events = [{ event_id: 'e1', type: 'recommendation_dismissed' }];
+    const response = await request(createApp({ catalog, reco })).post('/api/events').send({ events });
+    expect(response.status).toBe(202);
+    expect(response.body).toEqual({ received: 1 });
+    expect(reco.sendEvents).toHaveBeenCalledWith(events);
+  });
+
+  it('rejects a body without an events array', async () => {
+    const response = await request(app).post('/api/events').send({ event: {} });
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('invalid_parameter');
   });
 });
