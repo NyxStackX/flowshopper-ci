@@ -9,6 +9,14 @@ Newest first. One entry per decision, with this structure:
 4. **Impact**: on each team's work and on the planning.
 5. **Contract change**: none, or the new contract version.
 
+## 2026-12-03 - First visit, declared preferences and "My data"
+
+1. **Context**: the villager must be able to declare allergies, diets and favourite aisles, adapt the display, and see or erase their data. The AI contract (section 6) already defines `PUT /v1/villagers/{id}/preferences` and `DELETE /v1/villagers/{id}`.
+2. **Positions**: the first visit could force a set-up screen before the store, or only invite to it. Erasure could clear the device first and tell the recommendation system later, or ask the recommendation system first.
+3. **Decision**: the first visit is an invitation on the home page ("Set up my store"), never a forced screen, and it can be skipped. Preferences are kept on the device and sent to the recommendation system through the web server; if it is down, they stay saved on the device and the villager is told to save again later. Erasure asks the recommendation system first and clears the device only when it succeeded, so a profile is never half erased. Display needs (larger text, larger buttons, fewer suggestions) apply to the whole store. Decided by Lina.
+4. **Impact**: the web server checks every value against the contract lists before forwarding. The server member moves the profile from the device to the database with the real sign-in, keeping the same fields. The AI team receives preferences for known and new villagers (an unknown villager is declared with `POST /v1/villagers`).
+5. **Contract change**: none. The mock now also answers `PUT /v1/villagers/{id}/preferences`.
+
 ## 2026-12-02 - New look of the store
 
 1. **Context**: once built, the store looked too basic to Lina: the font and the layout did not reflect the project. The defense is in a few days, so the look had to be settled now.

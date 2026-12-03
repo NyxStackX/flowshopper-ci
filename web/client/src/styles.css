@@ -362,3 +362,64 @@ ul { margin: 0; padding: 0; list-style: none; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* Preferences, first visit and "My data" */
+.stack-sm { display: flex; flex-direction: column; gap: 12px; }
+.lead { font-size: 1.12rem; color: var(--ink-soft); }
+.notice--soft { background: #f3ebe1; font-weight: 500; }
+.panel__title { margin: 0 0 8px; font-size: 1.35rem; font-weight: 800; }
+.step { display: flex; flex-direction: column; gap: 20px; padding: 28px; border-radius: var(--radius); background: #ffffff; border: 1px solid var(--line); }
+.step__title { margin: 0; display: flex; align-items: center; gap: 14px; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; font-stretch: 85%; line-height: 1.1; }
+.step__number { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--ink); color: var(--butter); display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+.choice-group { margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 10px; }
+.choice-group__legend { padding: 0; margin-bottom: 6px; font-weight: 800; font-size: 1.08rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px;
+  border-radius: 999px; border: 2px solid var(--line-strong); background: var(--card); font-weight: 600; cursor: pointer;
+}
+.chip:hover { border-color: var(--ink); }
+.chip--on { background: var(--ink); border-color: var(--ink); color: var(--butter); }
+.chip input, .aisle-choice input { position: absolute; opacity: 0; width: 100%; height: 100%; inset: 0; margin: 0; cursor: pointer; }
+.chip:focus-within, .aisle-choice:focus-within { outline: 3px solid var(--violet); outline-offset: 3px; }
+.aisle-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.aisle-choice {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 10px;
+  border-radius: 16px; border: 2px solid var(--line); background: var(--card); text-align: center; font-weight: 600; cursor: pointer;
+}
+.aisle-choice .aisle-art { width: 56px; height: 56px; }
+.aisle-choice:hover { border-color: var(--line-strong); }
+.aisle-choice--on { border-color: var(--ink); background: #ffffff; box-shadow: inset 0 0 0 1px var(--ink); }
+.first-visit {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center;
+  padding: 22px 26px; border-radius: var(--radius); background: #e4f5ea; border: 1px solid #c3e6cf;
+}
+.first-visit__title { margin: 0 0 4px; font-size: 1.3rem; font-weight: 800; }
+.aisle-tile { position: relative; }
+.aisle-tile--favorite { border: 2px solid var(--ink); }
+.aisle-tile__badge { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 8px; background: var(--butter); font-size: 0.72rem; font-weight: 800; }
+.data-link {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 20px 24px;
+  border-radius: var(--radius); background: #ffffff; border: 1px solid var(--line); text-decoration: none;
+}
+.data-link:hover { border-color: var(--ink); color: var(--ink); }
+.facts--plain { background: transparent; border: none; padding: 0; }
+.bullets { list-style: disc; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.button--danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+.button--danger:hover { background: #6d1530; border-color: #6d1530; color: #ffffff; }
+.confirm { padding: 18px 20px; border-radius: 16px; background: #fde3ea; border: 1px solid #f2b3c4; display: flex; flex-direction: column; gap: 12px; }
+
+/* Display needs chosen by the villager */
+html.large-text { font-size: 118%; }
+html.large-buttons .button { min-height: 58px; padding: 0 28px; font-size: 1.08rem; }
+html.large-buttons .add-button, html.large-buttons .card__dismiss, html.large-buttons .search__button { width: 56px; height: 56px; }
+html.large-buttons .stepper button { width: 56px; height: 52px; }
+html.large-buttons .chip, html.large-buttons .header__link { min-height: 56px; }
+html.large-buttons .switch-row input { width: 32px; height: 32px; }
+
+@media (max-width: 600px) {
+  .first-visit { grid-template-columns: minmax(0, 1fr); }
+  .first-visit .aisle-art { display: none; }
+  .step { padding: 20px; }
+  .aisle-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

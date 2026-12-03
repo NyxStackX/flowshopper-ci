@@ -120,3 +120,47 @@ describe('events', () => {
     expect(response.body.error.code).toBe('invalid_parameter');
   });
 });
+
+describe('villager preferences and erasure', () => {
+  const body = { diets: ['vegan'], allergens: ['milk', 'milk'], favorite_categories: ['Bakery'] };
+
+  it('sends the declared preferences to the recommendation system', async () => {
+    const reco = { savePreferences: vi.fn().mockResolvedValue({ synced: true }) };
+    const response = await request(createApp({ catalog, reco })).put('/api/villagers/V-0003/preferences').send(body);
+    expect(response.body).toEqual({ saved: true, synced: true });
+    expect(reco.savePreferences).toHaveBeenCalledWith('V-0003', { diets: ['vegan'], allergens: ['milk'], favorite_categories: ['Bakery'] });
+  });
+
+  it('refuses values outside the contract', async () => {
+    const reco = { savePreferences: vi.fn() };
+    const server = createApp({ catalog, reco });
+    const allergen = await request(server).put('/api/villagers/V-0003/preferences').send({ allergens: ['chocolate'] });
+    expect(allergen.status).toBe(400);
+    expect(allergen.body.error.message).toContain('chocolate');
+    const aisle = await request(server).put('/api/villagers/V-0003/preferences').send({ favorite_categories: ['Garden'] });
+    expect(aisle.status).toBe(400);
+    const id = await request(server).put('/api/villagers/admin/preferences').send(body);
+    expect(id.status).toBe(400);
+    expect(reco.savePreferences).not.toHaveBeenCalled();
+  });
+
+  it('still saves when the recommendation system is down', async () => {
+    const reco = { savePreferences: vi.fn().mockResolvedValue({ synced: false, message: 'down' }) };
+    const response = await request(createApp({ catalog, reco })).put('/api/villagers/V-0003/preferences').send(body);
+    expect(response.body).toEqual({ saved: true, synced: false, message: 'down' });
+  });
+
+  it('erases the villager in the recommendation system', async () => {
+    const reco = { eraseVillager: vi.fn().mockResolvedValue({ erased: true, eventsErased: 12 }) };
+    const response = await request(createApp({ catalog, reco })).delete('/api/villagers/V-0003');
+    expect(response.body).toEqual({ user_id: 'V-0003', erased: true, events_erased: 12 });
+  });
+
+  it('answers 503 when the erasure could not be done', async () => {
+    const reco = { eraseVillager: vi.fn().mockResolvedValue({ erased: false, message: 'HTTP 500' }) };
+    const response = await request(createApp({ catalog, reco })).delete('/api/villagers/V-0003');
+    expect(response.status).toBe(503);
+    expect(response.body.error.code).toBe('reco_unavailable');
+    expect((await request(app).delete('/api/villagers/V-0003')).status).toBe(503);
+  });
+});

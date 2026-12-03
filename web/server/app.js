@@ -4,6 +4,26 @@ import path from 'node:path';
 import express from 'express';
 import { FEATURES } from './reco.js';
 
+// Values accepted by the recommendation system (CONTRACT.md, section 6).
+export const DIETS = ['vegetarian', 'vegan', 'gluten_free'];
+export const ALLERGENS = ['celery', 'crustaceans', 'eggs', 'fish', 'gluten', 'milk', 'molluscs',
+  'mustard', 'nuts', 'peanuts', 'sesame', 'soy', 'sulphites'];
+const VILLAGER_ID = /^V-\d{4,}$/;
+
+// Returns the cleaned preferences, or a message saying what is wrong.
+export function checkPreferences(body, aisles) {
+  const lists = { diets: DIETS, allergens: ALLERGENS, favorite_categories: aisles };
+  const preferences = {};
+  for (const [field, allowed] of Object.entries(lists)) {
+    const values = body?.[field] ?? [];
+    if (!Array.isArray(values)) return { error: `${field}: an array is required.` };
+    const unknown = values.filter((value) => !allowed.includes(value));
+    if (unknown.length) return { error: `${field}: unknown value ${unknown.join(', ')}.` };
+    preferences[field] = [...new Set(values)];
+  }
+  return { preferences };
+}
+
 function sendError(res, status, code, message) {
   res.status(status).json({ error: { code, message } });
 }
@@ -34,6 +54,7 @@ export function createApp({ catalog, clientDist, reco }) {
   const app = express();
   app.use(express.json({ limit: '100kb' }));
   const byId = new Map(catalog.map((product) => [product.id, product]));
+  const aisles = [...new Set(catalog.map((product) => product.subcategory))];
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', products: catalog.length });
@@ -86,6 +107,28 @@ export function createApp({ catalog, clientDist, reco }) {
     if (!events) return sendError(res, 400, 'invalid_parameter', 'events: an array is required.');
     res.status(202).json({ received: events.length });
     if (reco && events.length) reco.sendEvents(events);
+  });
+
+  // Declared preferences. The villager's own copy is kept by the store; this sends it to
+  // the recommendation system so that suggestions respect it. synced: false means it
+  // could not be reached: the store keeps working and the villager can save again later.
+  app.put('/api/villagers/:id/preferences', async (req, res) => {
+    if (!VILLAGER_ID.test(req.params.id)) return sendError(res, 400, 'invalid_parameter', 'Unknown villager id format.');
+    const { preferences, error } = checkPreferences(req.body, aisles);
+    if (error) return sendError(res, 400, 'invalid_parameter', error);
+    if (!reco) return res.json({ saved: true, synced: false, message: 'recommendations not configured' });
+    const answer = await reco.savePreferences(req.params.id, preferences);
+    res.json({ saved: true, ...answer });
+  });
+
+  // "My data": erase what the recommendation system keeps. If it cannot be reached,
+  // the answer is 503 and the store erases nothing, so the villager can simply retry.
+  app.delete('/api/villagers/:id', async (req, res) => {
+    if (!VILLAGER_ID.test(req.params.id)) return sendError(res, 400, 'invalid_parameter', 'Unknown villager id format.');
+    if (!reco) return sendError(res, 503, 'reco_unavailable', 'The recommendation system is not configured.');
+    const answer = await reco.eraseVillager(req.params.id);
+    if (!answer.erased) return sendError(res, 503, 'reco_unavailable', answer.message);
+    res.json({ user_id: req.params.id, erased: true, events_erased: answer.eventsErased });
   });
 
   app.use('/api', (_req, res) => sendError(res, 404, 'unknown_route', 'This API route does not exist.'));

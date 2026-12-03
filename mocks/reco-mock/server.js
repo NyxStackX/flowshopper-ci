@@ -103,6 +103,15 @@ async function handle(req, res) {
     return send(res, 201, { user_id: body.user_id, created });
   }
 
+  const prefs = path.match(/^\/v1\/villagers\/([^/]+)\/preferences$/);
+  if (req.method === "PUT" && prefs) {
+    const userId = decodeURIComponent(prefs[1]);
+    if (!villagers.has(userId)) return error(res, 404, "unknown_villager", `No villager with id ${userId}.`);
+    const body = await readJson(req);
+    if (!body) return error(res, 400, "invalid_parameter", "body: JSON required");
+    return send(res, 200, { user_id: userId, diets: body.diets || [], allergens: body.allergens || [], favorite_categories: body.favorite_categories || [] });
+  }
+
   const erase = path.match(/^\/v1\/villagers\/([^/]+)$/);
   if (req.method === "DELETE" && erase) {
     const userId = decodeURIComponent(erase[1]);

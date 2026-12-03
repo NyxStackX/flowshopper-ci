@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { fetchAisles, fetchRecommendations } from '../api.js';
 import Suggestions, { useRecommendations } from '../components/Suggestions.jsx';
 import { useCart } from '../state/cart.jsx';
@@ -28,7 +28,7 @@ function HeroStack() {
   );
 }
 
-function AisleGrid() {
+function AisleGrid({ favorites }) {
   const [aisles, setAisles] = useState([]);
   useEffect(() => {
     let alive = true;
@@ -42,9 +42,10 @@ function AisleGrid() {
         <h2 id="aisles-title" className="band__title">Shop by aisle</h2>
         <p className="band__subtitle">Find what you need in two clicks</p>
         <ul className="aisle-grid">
-          {aisles.map(({ name, count }) => (
+          {[...aisles].sort((a, b) => favorites.includes(b.name) - favorites.includes(a.name)).map(({ name, count }) => (
             <li key={name}>
-              <Link to={`/aisles/${encodeURIComponent(name)}`} className="aisle-tile">
+              <Link to={`/aisles/${encodeURIComponent(name)}`} className={`aisle-tile${favorites.includes(name) ? ' aisle-tile--favorite' : ''}`}>
+                {favorites.includes(name) && <span className="aisle-tile__badge">Your aisle</span>}
                 <AisleArt aisle={name} />
                 <span className="aisle-tile__name">{name}</span>
                 <span className="aisle-tile__count">{count} products</span>
@@ -68,6 +69,7 @@ export default function Home() {
   const { villagerId, profile, setConsent } = useVillager();
   const cart = useCart();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const personal = profile.consents.personalization;
   const [usualMessage, setUsualMessage] = useState('');
   // Popular is not personalized: the villager id only applies their declared allergens and diets.
@@ -111,6 +113,23 @@ export default function Home() {
         </div>
       </section>
 
+      {state?.notice && (
+        <div className="container"><p role="status" className="notice">{state.notice}</p></div>
+      )}
+
+      {!profile.onboarded && (
+        <section aria-labelledby="first-visit-title" className="container">
+          <div className="first-visit">
+            <span className="aisle-art art--mint" aria-hidden="true"><Icon name="HandHeart" size={34} weight="duotone" className="art__icon" /></span>
+            <div>
+              <h2 id="first-visit-title" className="first-visit__title">First visit? Set up your store in one minute</h2>
+              <p>Tell us your allergies, your diet and your favourite aisles. Only what you want.</p>
+            </div>
+            <Link to="/welcome" className="button button--dark">Set up my store</Link>
+          </div>
+        </section>
+      )}
+
       {!personal && (
         <section aria-labelledby="consent-title" className="container">
           <div className="consent-banner">
@@ -147,7 +166,7 @@ export default function Home() {
         subtitle="What villagers buy most this month"
         params={{ user_id: villagerId, k: 6 }} />
 
-      <AisleGrid />
+      <AisleGrid favorites={profile.favoriteAisles} />
 
       <section aria-labelledby="promises-title" className="band">
         <div className="container">

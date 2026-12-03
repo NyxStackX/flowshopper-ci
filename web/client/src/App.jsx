@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import Header, { Logo } from './components/Header.jsx';
 import { DEMO_VILLAGERS, useVillager } from './state/villager.jsx';
@@ -7,6 +8,8 @@ import Search from './pages/Search.jsx';
 import Product from './pages/Product.jsx';
 import Cart from './pages/Cart.jsx';
 import Account from './pages/Account.jsx';
+import MyData from './pages/MyData.jsx';
+import Welcome from './pages/Welcome.jsx';
 
 function Footer() {
   const { villagerId, switchVillager } = useVillager();
@@ -28,7 +31,7 @@ function Footer() {
         <nav aria-label="Privacy" className="footer__col">
           <p className="footer__heading">Your data</p>
           <ul>
-            <li><Link to="/account">My data</Link></li>
+            <li><Link to="/account/data">My data</Link></li>
             <li><Link to="/account">Consents</Link></li>
           </ul>
         </nav>
@@ -58,7 +61,19 @@ function NotFound() {
   );
 }
 
+// Display needs from the profile apply to the whole page, so CSS can scale everything.
+function useDisplayClasses() {
+  const { profile } = useVillager();
+  const { largeText, largeButtons } = profile.display;
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('large-text', largeText);
+    root.classList.toggle('large-buttons', largeButtons);
+  }, [largeText, largeButtons]);
+}
+
 export default function App() {
+  useDisplayClasses();
   return (
     <>
       <a href="#main" className="skip-link">Skip to content</a>
@@ -72,6 +87,8 @@ export default function App() {
           <Route path="/products/:id" element={<Product />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/account/data" element={<MyData />} />
+          <Route path="/welcome" element={<Welcome />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

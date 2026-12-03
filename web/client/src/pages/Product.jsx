@@ -21,6 +21,14 @@ export function allergenWarning(product, declared) {
   };
 }
 
+// Declared diets the product is not labelled for. A missing label means "not checked",
+// so this is a note, not an alarm.
+export function dietNote(product, diets) {
+  const missing = diets.filter((diet) => !product.labels.includes(diet));
+  if (!missing.length) return null;
+  return `Not labelled ${missing.map((diet) => LABEL_NAMES[diet] || diet).join(', ').toLowerCase()}, a diet you declared.`;
+}
+
 export default function Product() {
   const { id } = useParams();
   const { villagerId, profile } = useVillager();
@@ -46,7 +54,8 @@ export default function Product() {
 
   const { product } = state;
   const warning = allergenWarning(product, profile.allergens);
-  const needsReplacement = Boolean(warning) || !product.in_stock;
+  const note = dietNote(product, profile.diets);
+  const needsReplacement = Boolean(warning || note) || !product.in_stock;
 
   return (
     <div className="container page stack">
@@ -78,6 +87,7 @@ export default function Product() {
               <strong>{warning.title}</strong> {warning.text}
             </div>
           )}
+          {note && <p className="notice notice--soft">{note}</p>}
           {product.description && <p>{product.description}</p>}
           <dl className="facts">
             <dt>Allergens</dt>

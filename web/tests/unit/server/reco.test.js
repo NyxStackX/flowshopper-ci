@@ -44,4 +44,33 @@ describe('recommendation client', () => {
     const down = createRecoClient({ baseUrl: 'http://reco', fetchImpl: vi.fn().mockRejectedValue(new Error('down')) });
     expect(await down.sendEvents([{ event_id: 'e1' }])).toEqual({ delivered: false, result: { error: 'down' } });
   });
+
+  it('saves preferences, and declares an unknown villager first', async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce({ status: 404, json: async () => ({ error: { code: 'unknown_villager' } }) })
+      .mockResolvedValueOnce({ status: 201, json: async () => ({ created: true }) });
+    const reco = createRecoClient({ baseUrl: 'http://reco', fetchImpl });
+    const preferences = { diets: [], allergens: ['milk'], favorite_categories: [] };
+    expect(await reco.savePreferences('V-1001', preferences)).toEqual({ synced: true });
+    expect(fetchImpl.mock.calls[0][0]).toBe('http://reco/v1/villagers/V-1001/preferences');
+    expect(fetchImpl.mock.calls[0][1].method).toBe('PUT');
+    expect(fetchImpl.mock.calls[1][0]).toBe('http://reco/v1/villagers');
+    expect(JSON.parse(fetchImpl.mock.calls[1][1].body)).toEqual({ user_id: 'V-1001', ...preferences });
+  });
+
+  it('reports preferences it could not save', async () => {
+    const down = createRecoClient({ baseUrl: 'http://reco', fetchImpl: vi.fn().mockRejectedValue(new Error('down')) });
+    expect(await down.savePreferences('V-0003', {})).toEqual({ synced: false, message: 'down' });
+    const refused = createRecoClient({ baseUrl: 'http://reco', fetchImpl: answer(400, { error: { message: 'bad' } }) });
+    expect(await refused.savePreferences('V-0003', {})).toEqual({ synced: false, message: 'bad' });
+  });
+
+  it('erases a villager, and treats an unknown one as already erased', async () => {
+    const ok = createRecoClient({ baseUrl: 'http://reco', fetchImpl: answer(200, { erased: true, events_erased: 4 }) });
+    expect(await ok.eraseVillager('V-0003')).toEqual({ erased: true, eventsErased: 4 });
+    const unknown = createRecoClient({ baseUrl: 'http://reco', fetchImpl: answer(404, null) });
+    expect(await unknown.eraseVillager('V-0009')).toEqual({ erased: true, eventsErased: 0 });
+    const down = createRecoClient({ baseUrl: 'http://reco', fetchImpl: vi.fn().mockRejectedValue(new Error('down')) });
+    expect(await down.eraseVillager('V-0003')).toEqual({ erased: false, message: 'down' });
+  });
 });

@@ -38,6 +38,15 @@ Personal rows ("Don't forget", "Your usual products", "Redo my usual cart") are 
 
 When a villager hides a suggestion ("Not now"), and only if they gave the personalization consent, the store sends a `recommendation_dismissed` event (CONTRACT.md, section 4) to `POST /api/events` with `navigator.sendBeacon`, so it is delivered even if the page is closed right after. The web server answers `202` at once and forwards the batch to the recommendation API in the background. Batching, retries and the other events come with the collection step.
 
+### Preferences, display and "My data"
+
+1. The villager declares allergens, diets and favourite aisles on the first visit (`/welcome`) or in the account (`/account`). They are kept on the device, per villager.
+2. The store sends them to `PUT /api/villagers/<id>/preferences`. The web server checks every value against the lists of CONTRACT.md (section 6), then calls `PUT /v1/villagers/<id>/preferences`, or `POST /v1/villagers` for a villager the recommendation system does not know yet.
+3. If the recommendation system does not answer, the web server still answers `saved: true, synced: false`, and the store tells the villager to save again later.
+4. Product pages use the declared allergens and diets at once, without waiting for the recommendation system: an allergen warning, or a note for a missing diet label, and the "Replace with" row.
+5. Display needs set the classes `large-text` and `large-buttons` on the page; "Fewer suggestions" shows three products per row.
+6. On "My data" (`/account/data`), the villager sees what is kept, downloads it as JSON, and can erase it. The store calls `DELETE /api/villagers/<id>`, which calls `DELETE /v1/villagers/<id>`. Only when that succeeds are the profile and cart erased on the device; otherwise nothing is erased and the villager can retry.
+
 ### Payment
 
 To be written at step 5 (Stripe in test mode).

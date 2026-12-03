@@ -1,6 +1,6 @@
 // Calls to the store API. Every failure becomes an Error with a message the page can show.
-async function getJson(url) {
-  const response = await fetch(url);
+async function getJson(url, options) {
+  const response = await fetch(url, options);
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw new Error(body?.error?.message || `The store did not answer (HTTP ${response.status}).`);
@@ -32,6 +32,28 @@ export async function fetchRecommendations(feature, params) {
   } catch {
     return { feature, available: false, items: [] };
   }
+}
+
+// Sends the declared preferences to the store, which passes them to the recommendation
+// system. Never throws: returns { synced, message? }.
+export async function savePreferences(villagerId, profile) {
+  try {
+    return await getJson(`/api/villagers/${encodeURIComponent(villagerId)}/preferences`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        diets: profile.diets, allergens: profile.allergens, favorite_categories: profile.favoriteAisles,
+      }),
+    });
+  } catch (error) {
+    return { synced: false, message: error.message };
+  }
+}
+
+// Erases what the recommendation system keeps about the villager. Throws when it fails,
+// so the page can say that nothing was erased.
+export function eraseVillagerData(villagerId) {
+  return getJson(`/api/villagers/${encodeURIComponent(villagerId)}`, { method: 'DELETE' });
 }
 
 // Sends events without making the villager wait. sendBeacon also delivers them when

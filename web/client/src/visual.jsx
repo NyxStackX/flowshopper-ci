@@ -1,11 +1,11 @@
 // The catalog has no photos: each product is drawn as an icon on a pastel disc.
 // The icon comes from a word in the product name, or else from its aisle.
 import {
-  AppleLogo, ArrowRight, Avocado, Baby, BabyCarriage, Basket, BeerBottle, Bone, Bread, Broom, Cake, Carrot, Cat, CheckCircle, Cheese, Cherries, ClockCounterClockwise, Coffee, Cookie, CookingPot, Cow, Dog, Drop, Egg, FirstAidKit, Fish, Grains, Hamburger, HandHeart, HandSoap, Heart, IceCream, Info, Jar, Leaf, Lightning, MagnifyingGlass, Minus, OrangeSlice, PawPrint, Pepper, PintGlass, Pizza, Plus, Popcorn, ShieldCheck, ShoppingCartSimple, Shower, Shrimp, Snowflake, Sparkle, SprayBottle, Storefront, Sun, ToiletPaper, Tooth, Trash, Truck, User, Warning, Wine, X,
+  AppleLogo, ArrowRight, Avocado, Baby, BabyCarriage, Basket, BeerBottle, Bone, Bread, Broom, Cake, Carrot, Cat, CheckCircle, Cheese, Cherries, ClockCounterClockwise, Coffee, Cookie, DownloadSimple, CookingPot, Cow, Dog, Drop, Egg, FirstAidKit, Fish, Grains, Hamburger, HandHeart, HandSoap, Heart, IceCream, Info, Jar, Leaf, Lightning, MagnifyingGlass, Minus, OrangeSlice, PawPrint, Pepper, PintGlass, Pizza, Plus, Popcorn, ShieldCheck, ShoppingCartSimple, Shower, Shrimp, Snowflake, Sparkle, SprayBottle, Storefront, Sun, ToiletPaper, Tooth, Trash, Truck, User, Warning, Wine, X,
 } from '@phosphor-icons/react';
 
 const ICONS = {
-  AppleLogo, ArrowRight, Avocado, Baby, BabyCarriage, Basket, BeerBottle, Bone, Bread, Broom, Cake, Carrot, Cat, CheckCircle, Cheese, Cherries, ClockCounterClockwise, Coffee, Cookie, CookingPot, Cow, Dog, Drop, Egg, FirstAidKit, Fish, Grains, Hamburger, HandHeart, HandSoap, Heart, IceCream, Info, Jar, Leaf, Lightning, MagnifyingGlass, Minus, OrangeSlice, PawPrint, Pepper, PintGlass, Pizza, Plus, Popcorn, ShieldCheck, ShoppingCartSimple, Shower, Shrimp, Snowflake, Sparkle, SprayBottle, Storefront, Sun, ToiletPaper, Tooth, Trash, Truck, User, Warning, Wine, X,
+  AppleLogo, ArrowRight, Avocado, Baby, BabyCarriage, Basket, BeerBottle, Bone, Bread, Broom, Cake, Carrot, Cat, CheckCircle, Cheese, Cherries, ClockCounterClockwise, Coffee, Cookie, DownloadSimple, CookingPot, Cow, Dog, Drop, Egg, FirstAidKit, Fish, Grains, Hamburger, HandHeart, HandSoap, Heart, IceCream, Info, Jar, Leaf, Lightning, MagnifyingGlass, Minus, OrangeSlice, PawPrint, Pepper, PintGlass, Pizza, Plus, Popcorn, ShieldCheck, ShoppingCartSimple, Shower, Shrimp, Snowflake, Sparkle, SprayBottle, Storefront, Sun, ToiletPaper, Tooth, Trash, Truck, User, Warning, Wine, X,
 };
 
 export const AISLE_STYLE = {

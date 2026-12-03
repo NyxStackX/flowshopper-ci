@@ -35,6 +35,35 @@ export function createRecoClient({ baseUrl, timeoutMs = 800, fetchImpl = fetch }
       }
     },
 
+    // Saves the villager's declared preferences (CONTRACT.md, section 6). An unknown
+    // villager is declared first. Never throws. Returns { synced, message? }.
+    async savePreferences(userId, preferences) {
+      const json = { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(preferences) };
+      try {
+        let { status, body } = await call(`/v1/villagers/${encodeURIComponent(userId)}/preferences`, json);
+        if (status === 404) {
+          ({ status, body } = await call('/v1/villagers', { ...json, method: 'POST', body: JSON.stringify({ user_id: userId, ...preferences }) }));
+        }
+        if (status === 200 || status === 201) return { synced: true };
+        return { synced: false, message: body?.error?.message || `HTTP ${status}` };
+      } catch (error) {
+        return { synced: false, message: error.name === 'AbortError' ? `no answer within ${timeoutMs} ms` : error.message };
+      }
+    },
+
+    // Erases everything the recommendation system keeps about a villager. Never throws.
+    // Returns { erased, eventsErased?, message? }. A villager it does not know has nothing to erase.
+    async eraseVillager(userId) {
+      try {
+        const { status, body } = await call(`/v1/villagers/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+        if (status === 200) return { erased: true, eventsErased: body?.events_erased ?? 0 };
+        if (status === 404) return { erased: true, eventsErased: 0 };
+        return { erased: false, message: body?.error?.message || `HTTP ${status}` };
+      } catch (error) {
+        return { erased: false, message: error.name === 'AbortError' ? `no answer within ${timeoutMs} ms` : error.message };
+      }
+    },
+
     // Forwards a batch of events. Never throws: the store does not wait for the result.
     async sendEvents(events) {
       try {
