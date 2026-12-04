@@ -123,7 +123,7 @@ meant to keep working without suggestions.
 # Recommendation system (allergen filter, cold start)
 cd reco && source .venv/bin/activate && pytest
 
-# Site: unit tests and end-to-end tests (placeholders for now)
+# Site: unit tests, then end-to-end and accessibility tests (see docs/TESTING.md)
 cd web && npm run test:unit
 cd web && npm run test:e2e
 ```
