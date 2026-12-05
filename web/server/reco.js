@@ -64,6 +64,18 @@ export function createRecoClient({ baseUrl, timeoutMs = 800, fetchImpl = fetch }
       }
     },
 
+    // Tells the recommendation system a product's new stock (CONTRACT.md, section 6). Never throws.
+    async updateStock(productId, stock) {
+      try {
+        const { status } = await call('/v1/stock', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product_id: productId, stock }),
+        });
+        return { synced: status === 200 };
+      } catch (error) {
+        return { synced: false, message: error.message };
+      }
+    },
+
     // Forwards a batch of events. Never throws: the store does not wait for the result.
     async sendEvents(events) {
       try {

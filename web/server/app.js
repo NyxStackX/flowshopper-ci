@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { FEATURES } from './reco.js';
+import { createStore } from './store.js';
+import { createOrders, OrderError } from './orders.js';
+import { createPayments } from './payments.js';
+import { stripeWebhookRouter } from './webhooks/stripe.js';
+import { createCollector } from './events/collector.js';
+import { summarize } from './backoffice.js';
 
 // Values accepted by the recommendation system (CONTRACT.md, section 6).
 export const DIETS = ['vegetarian', 'vegan', 'gluten_free'];
@@ -50,11 +56,25 @@ export function searchProducts(catalog, query) {
     .map(({ product }) => product);
 }
 
-export function createApp({ catalog, clientDist, reco }) {
+export function createApp({ catalog, clientDist, reco, store = createStore(), hub = null, stripe = {}, publicUrl = '' }) {
   const app = express();
-  app.use(express.json({ limit: '100kb' }));
   const byId = new Map(catalog.map((product) => [product.id, product]));
   const aisles = [...new Set(catalog.map((product) => product.subcategory))];
+
+  // Stock sold since the catalog file was written.
+  for (const [id, stock] of Object.entries(store.data.stock)) {
+    const product = byId.get(id);
+    if (product) Object.assign(product, { stock, in_stock: stock > 0 });
+  }
+
+  const orders = createOrders({ byId, store, hub, reco });
+  const payments = createPayments({ secretKey: stripe.secretKey, webhookSecret: stripe.webhookSecret, stripe: stripe.client, orders, store });
+  const collector = createCollector({ reco, store, hub, byId });
+  app.locals.services = { orders, payments, collector, store, hub };
+
+  // The Stripe webhook needs the raw body to check its signature: it comes before express.json().
+  app.use(stripeWebhookRouter(payments));
+  app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', products: catalog.length });
@@ -100,13 +120,61 @@ export function createApp({ catalog, clientDist, reco }) {
     res.json({ feature, available: answer.available, items, message: answer.message });
   });
 
-  // Events for the recommendation system (CONTRACT.md, section 4). The store answers
-  // at once and forwards in the background, so browsing never waits for it.
+  // Events (CONTRACT.md, section 4, and docs/INSTRUMENTATION.md). The store answers at once;
+  // forwarding to the recommendation system happens in the background, with retries.
   app.post('/api/events', (req, res) => {
     const events = Array.isArray(req.body?.events) ? req.body.events : null;
     if (!events) return sendError(res, 400, 'invalid_parameter', 'events: an array is required.');
-    res.status(202).json({ received: events.length });
-    if (reco && events.length) reco.sendEvents(events);
+    if (events.length > 200) return sendError(res, 400, 'invalid_parameter', 'events: at most 200 per batch.');
+    const result = collector.receive(events, { simulated: req.body.simulated === true });
+    res.status(202).json({ received: events.length, ...result });
+  });
+
+  // Orders and payment (docs/PAYMENT.md).
+  app.get('/api/payments/config', (_req, res) => res.json({ provider: payments.provider }));
+
+  app.post('/api/orders', async (req, res) => {
+    let order;
+    try {
+      order = orders.create({
+        villagerId: req.body?.villager_id, items: req.body?.items,
+        personalization: req.body?.personalization === true, simulated: req.body?.simulated === true,
+      });
+    } catch (error) {
+      if (error instanceof OrderError) return sendError(res, error.status, error.code, error.message);
+      throw error;
+    }
+    try {
+      const baseUrl = publicUrl || req.get('origin') || `${req.protocol}://${req.get('host')}`;
+      const checkout = await payments.startCheckout(order, baseUrl);
+      res.status(201).json({ order, checkout_url: checkout.url, provider: checkout.provider });
+    } catch (error) {
+      orders.markFailed(order.id, 'checkout_unavailable');
+      sendError(res, 502, 'payment_unavailable', `The payment page could not be opened: ${error.message}`);
+    }
+  });
+
+  app.get('/api/orders/:id', (req, res) => {
+    const order = orders.get(req.params.id);
+    if (!order) return sendError(res, 404, 'unknown_order', `No order with id ${req.params.id}.`);
+    res.json(order);
+  });
+
+  // The test payment page reports the outcome here: for every order when Stripe is not
+  // configured, and for the simulator's orders only when it is.
+  app.post('/api/payments/simulated/:id', (req, res) => {
+    const order = orders.get(req.params.id);
+    if (!order) return sendError(res, 404, 'unknown_order', `No order with id ${req.params.id}.`);
+    if (payments.provider !== 'simulated' && !order.simulated) return sendError(res, 404, 'unknown_route', 'Payments go through Stripe.');
+    const outcome = req.body?.outcome === 'failed' ? 'failed' : 'succeeded';
+    res.json(payments.simulate(req.params.id, outcome));
+  });
+
+  // Back-office figures. ?simulated=exclude leaves the simulator's traffic out.
+  app.get('/api/backoffice/summary', (req, res) => {
+    res.json(summarize({
+      store, catalog, collector, hub, provider: payments.provider, includeSimulated: req.query.simulated !== 'exclude',
+    }));
   });
 
   // Declared preferences. The villager's own copy is kept by the store; this sends it to
@@ -117,6 +185,9 @@ export function createApp({ catalog, clientDist, reco }) {
     const { preferences, error } = checkPreferences(req.body, aisles);
     if (error) return sendError(res, 400, 'invalid_parameter', error);
     if (!reco) return res.json({ saved: true, synced: false, message: 'recommendations not configured' });
+    store.data.preferences[req.params.id] = preferences;
+    store.save();
+    hub?.publish('backoffice', 'villagers.updated', {});
     const answer = await reco.savePreferences(req.params.id, preferences);
     res.json({ saved: true, ...answer });
   });
@@ -128,6 +199,12 @@ export function createApp({ catalog, clientDist, reco }) {
     if (!reco) return sendError(res, 503, 'reco_unavailable', 'The recommendation system is not configured.');
     const answer = await reco.eraseVillager(req.params.id);
     if (!answer.erased) return sendError(res, 503, 'reco_unavailable', answer.message);
+    // The store's own copy goes too. Paid orders stay: they are the shop's accounting records.
+    delete store.data.preferences[req.params.id];
+    store.data.events = store.data.events.filter((event) => event.user_id !== req.params.id);
+    store.data.erasures += 1;
+    store.save();
+    hub?.publish('backoffice', 'villagers.updated', {});
     res.json({ user_id: req.params.id, erased: true, events_erased: answer.eventsErased });
   });
 
@@ -136,7 +213,7 @@ export function createApp({ catalog, clientDist, reco }) {
   // In production, the built React app is served by the same server.
   if (clientDist && fs.existsSync(clientDist)) {
     app.use(express.static(clientDist));
-    app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
+    app.get(/^(?!\/(api|ws|webhooks)\/).*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
   }
 
   return app;

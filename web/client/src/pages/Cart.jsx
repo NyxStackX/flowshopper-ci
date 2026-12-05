@@ -1,11 +1,37 @@
-import { Link, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { createOrder } from '../api.js';
 import { shortName } from '../ProductCard.jsx';
 import { useCart } from '../state/cart.jsx';
+import { useVillager } from '../state/villager.jsx';
 import { Icon, ProductArt } from '../visual.jsx';
 
 export default function Cart() {
   const { lines, count, total, setQuantity, remove } = useCart();
+  const { villagerId, profile } = useVillager();
   const { state } = useLocation();
+  const navigate = useNavigate();
+  const [paying, setPaying] = useState(false);
+  const [error, setError] = useState('');
+
+  // The server checks prices and stock, then sends us to the payment page:
+  // Stripe's own page in test mode, or the store's test page when Stripe is not set up.
+  async function pay() {
+    setPaying(true);
+    setError('');
+    try {
+      const answer = await createOrder({
+        villager_id: villagerId,
+        items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
+        personalization: profile.consents.personalization,
+      });
+      if (answer.checkout_url.startsWith('/')) navigate(answer.checkout_url);
+      else window.location.assign(answer.checkout_url);
+    } catch (cause) {
+      setError(`Payment could not start: ${cause.message}`);
+      setPaying(false);
+    }
+  }
 
   return (
     <div className="container page stack cart">
@@ -43,10 +69,11 @@ export default function Cart() {
           <aside aria-label="Summary" className="cart__summary">
             <p className="row-between"><span>{count} {count === 1 ? 'item' : 'items'}</span><span>{total} bells</span></p>
             <p className="row-between cart__total"><span>Total</span><span>{total} bells</span></p>
-            <button type="button" className="button button--dark button--large button--block" disabled>
-              Pay {total} bells
+            <button type="button" className="button button--dark button--large button--block" onClick={pay} disabled={paying}>
+              {paying ? 'Opening the payment page...' : `Pay ${total} bells`}
             </button>
-            <p className="muted small">Payment by Stripe in test mode is being added by the server team.</p>
+            {error && <p role="alert" className="alert">{error}</p>}
+            <p className="muted small">Secure payment by Stripe, in test mode: no real money is taken.</p>
           </aside>
         </div>
       )}

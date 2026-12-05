@@ -1,6 +1,8 @@
 {
   "profiles": [
     { "name": "tortimer", "steps": "few", "dismisses_suggestions": true },
-    { "name": "resetti", "steps": "minimal", "uses_recommendations_only": true }
+    { "name": "resetti", "steps": "minimal", "uses_recommendations_only": true },
+    { "name": "isabelle", "steps": "regular", "redoes_usual_cart": true },
+    { "name": "kk", "steps": "many", "searches": true }
   ]
 }

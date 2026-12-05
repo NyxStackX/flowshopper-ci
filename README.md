@@ -90,13 +90,15 @@ to `.env` and adapt it. Only test keys are used; no secret is committed.
 | Variable | Role | Example value |
 |----------|------|---------------|
 | `SITE_PORT` | Port of the site | `3000` |
-| `BACKOFFICE_PORT` | Port of the back-office | `3001` |
+| `BACKOFFICE_PORT` | Not used: the back-office is served by the site at `/backoffice` | `3001` |
 | `CLIENT_DEV_PORT` | Port of the React app in development; it forwards `/api` to `SITE_PORT` | `5173` |
 | `CATALOG_PATH` | Catalog CSV read by the web server, relative to the repository root | `reco/data/flowshopper_catalog.csv` |
-| `DATABASE_URL` | Database of the site (accounts, carts, orders, stock) | `sqlite:./data/flowshopper.db` |
+| `DATABASE_URL` | Not used yet: orders, stock changes and counters are kept in `DATA_FILE` | `sqlite:./data/flowshopper.db` |
+| `DATA_FILE` | File of the site's data (orders, payment events, counters); empty keeps them in memory | `web/data/store.json` |
+| `PUBLIC_URL` | Address of the store in the browser, for Stripe's return pages | `http://localhost:5173` |
 | `RECO_API_URL` | Address of the recommendation API (real one, or `mocks/reco-mock`) | `http://localhost:8000` |
 | `RECO_TIMEOUT_MS` | Time the site waits for the recommendation API before running without suggestions | `800` |
-| `STRIPE_SECRET_KEY` | Stripe secret key, **test mode only** | `sk_test_xxx` |
+| `STRIPE_SECRET_KEY` | Stripe secret key, **test mode only**; empty: the store's test payment page is used | `sk_test_xxx` |
 | `STRIPE_WEBHOOK_SECRET` | Secret used to verify webhook signatures | `whsec_xxx` |
 | `STRIPE_PUBLISHABLE_KEY` | Stripe public key, **test mode only** | `pk_test_xxx` |
 
@@ -108,9 +110,9 @@ One command per part, each from the repository root.
 |------|---------|-----------|
 | Recommendation API | `cd reco && source .venv/bin/activate && uvicorn src.api:app --port 8000` | http://localhost:8000 (`/health` answers `{"status":"ok"}`) |
 | Site | `cd web && npm run dev` (store API and React app together) | http://localhost:5173 (API on http://localhost:3000) |
-| Back-office | served by the web server **(not implemented yet)** | http://localhost:3001 |
-| Simulator | **(not implemented yet)** | - |
-| Webhook forwarding | `stripe listen --forward-to localhost:3000/webhooks/stripe` **(route not implemented yet)** | - |
+| Back-office | served by the web server | http://localhost:5173/backoffice |
+| Simulator | `node simulator/run.js --sessions 20` (see docs/SIMULATOR.md) | - |
+| Webhook forwarding | `stripe listen --forward-to localhost:3000/webhooks/stripe` (see docs/PAYMENT.md) | - |
 | Mock of the recommendation API | `node mocks/reco-mock/server.js` | http://localhost:8000 |
 | Mock of the site's events | `python mocks/web-mock/send_events.py` **(not implemented yet)** | - |
 
@@ -129,7 +131,7 @@ cd web && npm run test:e2e
 ```
 
 The `reco` tests currently pass (4 tests). Both suites also run on every push through
-`.github/workflows/ci.yml`. The coverage threshold (at least 60 %) is **not enforced yet**.
+`.github/workflows/ci.yml`. The coverage threshold (at least 60 %) is enforced by `npm run test:unit`.
 
 ## 7. Documentation
 

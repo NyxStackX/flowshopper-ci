@@ -9,6 +9,14 @@ Newest first. One entry per decision, with this structure:
 4. **Impact**: on each team's work and on the planning.
 5. **Contract change**: none, or the new contract version.
 
+## 2026-12-05 - Orders, payment, events and back-office
+
+1. **Context**: Paul could not do his part (payment, event collection, back-office, simulator); Lina took it over the day before the defense.
+2. **Positions**: payment could depend on everyone having Stripe keys and the Stripe CLI, or work without them. Simulated traffic could feed the recommendation system or stay out of it. Orders could wait for a real database.
+3. **Decision**: Stripe Checkout in test mode, with a signed webhook as the only proof of payment; without keys, a test payment page builds the same events and goes through the same handler. Orders and counters are kept in a JSON file until a database exists. Events are batched in the browser, checked and counted by the server, and forwarded with retries. Simulated sessions are marked, shown with a badge and a filter in the back-office, and never sent to the recommendation system. The back-office lives at `/backoffice` with live updates over WebSocket. Decided by Lina.
+4. **Impact**: the AI team now receives `order_confirmed`, `added_to_cart`, `recommendation_shown` and `recommendation_clicked`, and stock changes through `POST /v1/stock`. The WebSocket channels are described in `docs/ARCHITECTURE.md` until they enter the contract. Known limits: the back-office has no sign-in yet, and the demo sign-in of the store stays.
+5. **Contract change**: none. Section 7 can now list the channels of `docs/ARCHITECTURE.md`.
+
 ## 2026-12-03 - First visit, declared preferences and "My data"
 
 1. **Context**: the villager must be able to declare allergies, diets and favourite aisles, adapt the display, and see or erase their data. The AI contract (section 6) already defines `PUT /v1/villagers/{id}/preferences` and `DELETE /v1/villagers/{id}`.

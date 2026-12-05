@@ -101,7 +101,9 @@ describe('Home', () => {
       reader.onload = () => resolve(reader.result);
       reader.readAsText(blob);
     }));
-    expect(sent.events[0]).toMatchObject({ type: 'recommendation_dismissed', user_id: 'V-0003', product_id: 'FS-0016', feature: 'buy_again' });
+    // The "shown" event waiting in the queue leaves in the same batch as the dismissal.
+    expect(sent.events.map((event) => event.type)).toEqual(['recommendation_shown', 'recommendation_dismissed']);
+    expect(sent.events[1]).toMatchObject({ type: 'recommendation_dismissed', user_id: 'V-0003', product_id: 'FS-0016', feature: 'buy_again' });
   });
 
   it('"Redo my usual cart" adds the usual products in stock, then opens the cart', async () => {

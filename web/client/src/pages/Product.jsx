@@ -6,6 +6,7 @@ import { shortName } from '../ProductCard.jsx';
 import { useCart } from '../state/cart.jsx';
 import { useVillager } from '../state/villager.jsx';
 import { LABEL_NAMES, ProductArt, ribbonFor } from '../visual.jsx';
+import { trackRecommendation } from '../events.js';
 
 // Why this product may not suit the villager, from what they declared only.
 export function allergenWarning(product, declared) {
@@ -104,7 +105,11 @@ export default function Product() {
               <input id="qty" type="number" min="1" max="99" value={quantity} className="qty"
                 onChange={(event) => setQuantity(Math.max(1, Number(event.target.value) || 1))} />
               <button type="button" className="button button--dark button--large"
-                onClick={() => { cart.add(product, quantity); setAdded(`${quantity} added to your cart.`); }}>
+                onClick={() => {
+                  cart.add(product, quantity);
+                  setAdded(`${quantity} added to your cart.`);
+                  trackRecommendation(profile, villagerId, 'added_to_cart', { productId: product.id }, { urgent: true });
+                }}>
                 Add to cart
               </button>
             </div>

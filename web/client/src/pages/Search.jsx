@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fetchProducts } from '../api.js';
+import { trackSite } from '../events.js';
+import { useVillager } from '../state/villager.jsx';
 import ProductCard from '../ProductCard.jsx';
 
 export default function Search() {
   const [params] = useSearchParams();
   const q = (params.get('q') || '').trim();
+  const { profile } = useVillager();
   const [state, setState] = useState({ status: 'loading', items: [], error: '' });
 
   useEffect(() => {
@@ -13,7 +16,12 @@ export default function Search() {
     let alive = true;
     setState({ status: 'loading', items: [], error: '' });
     fetchProducts({ q })
-      .then((items) => alive && setState({ status: 'ready', items, error: '' }))
+      .then((items) => {
+        if (!alive) return;
+        setState({ status: 'ready', items, error: '' });
+        // The number of results only: never the words searched.
+        trackSite(profile, 'search_performed', { results: items.length });
+      })
       .catch((err) => alive && setState({ status: 'error', items: [], error: err.message }));
     return () => { alive = false; };
   }, [q]);

@@ -107,11 +107,14 @@ describe('recommendations', () => {
 describe('events', () => {
   it('answers at once and forwards the batch', async () => {
     const reco = { sendEvents: vi.fn().mockResolvedValue({ delivered: true }) };
-    const events = [{ event_id: 'e1', type: 'recommendation_dismissed' }];
+    const events = [
+      { event_id: 'e1', type: 'recommendation_dismissed', user_id: 'V-0003', product_id: 'FS-0001', feature: 'usual', timestamp: '2026-12-05T10:00:00Z' },
+      { event_id: 'e2', type: 'recommendation_shown', user_id: 'V-0003', product_id: 'FS-9999', feature: 'usual', timestamp: '2026-12-05T10:00:00Z' },
+    ];
     const response = await request(createApp({ catalog, reco })).post('/api/events').send({ events });
     expect(response.status).toBe(202);
-    expect(response.body).toEqual({ received: 1 });
-    expect(reco.sendEvents).toHaveBeenCalledWith(events);
+    expect(response.body).toEqual({ received: 2, accepted: 1, rejected: [{ index: 1, event_id: 'e2', reason: 'unknown product_id FS-9999' }] });
+    expect(reco.sendEvents).toHaveBeenCalledWith([events[0]]);
   });
 
   it('rejects a body without an events array', async () => {

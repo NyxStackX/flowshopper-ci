@@ -47,13 +47,27 @@ When a villager hides a suggestion ("Not now"), and only if they gave the person
 5. Display needs set the classes `large-text` and `large-buttons` on the page; "Fewer suggestions" shows three products per row.
 6. On "My data" (`/account/data`), the villager sees what is kept, downloads it as JSON, and can erase it. The store calls `DELETE /api/villagers/<id>`, which calls `DELETE /v1/villagers/<id>`. Only when that succeeds are the profile and cart erased on the device; otherwise nothing is erased and the villager can retry.
 
-### Payment
+### Orders and payment
 
-To be written at step 5 (Stripe in test mode).
+The cart sends product ids and quantities to `POST /api/orders`. The server checks them against its catalog, saves the order as `pending_payment` and opens a Stripe Checkout session in test mode (or its own test payment page when Stripe is not set up). Only the signed webhook `POST /webhooks/stripe` marks an order as paid; it then takes the products out of stock, tells the recommendation system (`POST /v1/stock`, and `order_confirmed` with consent) and publishes the news live. Details and failure cases: `docs/PAYMENT.md`.
+
+### Events
+
+The browser queues events and sends them in batches to `POST /api/events`, only with the matching consent. The server checks them, counts them for the back-office and forwards the ones for the recommendation system in the background, with retries. Details: `docs/INSTRUMENTATION.md`.
 
 ### Real time
 
-To be written at step 5 (WebSocket confirmation of the order).
+The web server opens a WebSocket on `/ws` (same port; Vite forwards it in development). A browser sends `{ "type": "subscribe", "channels": [...] }`, then receives messages `{ channel, type, data, at }`:
+
+- `order:<id>`: `order.updated` with the order, for the order page;
+- `stock`: `stock.updated` with `product_id`, `stock`, `in_stock`;
+- `backoffice`: `order.updated`, `events.received`, `collector.updated`, `villagers.updated`.
+
+When the connection drops, the browser reconnects after 1, 2, 4... seconds (10 at most) and fetches the state again. The order page also checks the order every 4 seconds while it waits, so a lost message never blocks a villager.
+
+### Back-office
+
+`/backoffice` is part of the React app, with its own layout and four views: sales and stock, villager data (counts only), data flow, recommendations and usage. Figures come from `GET /api/backoffice/summary` and are fetched again on each live message. Every chart has the same figures as a table. A switch leaves out the simulator's traffic (`docs/SIMULATOR.md`).
 
 ## 4. Data model
 
@@ -64,7 +78,9 @@ A product is one row of `flowshopper_catalog.csv`, typed by `web/server/catalog.
 - `allergens` is `null` when the field is empty: unknown, never "no allergen";
 - `in_stock` is added: `true` when `stock` is above 0.
 
-Accounts, carts and orders are added with the database at a later step.
+An order is `{ id, villager_id, lines: [{ product_id, name, price_bells, quantity }], total_bells, status, personalization, simulated, created_at, paid_at, payment_ref }`, with `status` one of `pending_payment`, `paid`, `payment_failed`.
+
+Orders, payment events already handled, stock changes, recent events and declared preferences are kept in memory and written to `DATA_FILE` (`web/data/store.json`) at each change, so a restart keeps them. Accounts and carts stay in the browser until the real sign-in and its database.
 
 ## 5. Technical choices
 

@@ -1,7 +1,8 @@
 // A row of suggestions from one recommendation feature. It hides itself when the
 // recommendation system has nothing to show or does not answer: the page stays usable.
 import { useEffect, useState } from 'react';
-import { fetchRecommendations, sendEvents } from '../api.js';
+import { fetchRecommendations } from '../api.js';
+import { newEventId, trackRecommendation } from '../events.js';
 import { useVillager } from '../state/villager.jsx';
 import { Link } from 'react-router-dom';
 import ProductCard from '../ProductCard.jsx';
@@ -22,13 +23,6 @@ export function useRecommendations(feature, params, enabled = true) {
   return [state, setState];
 }
 
-// crypto.randomUUID only exists on https and localhost: a phone on the local network
-// reaches the store over plain http, so there is a fallback.
-function newEventId() {
-  if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
 export function recommendationEvent(type, villagerId, feature, productId) {
   return {
     event_id: newEventId(),
@@ -45,14 +39,21 @@ export default function Suggestions({ feature, title, subtitle, params, limit = 
   const [state, setState] = useRecommendations(feature, params, enabled);
   const shown = state.items.slice(0, profile.display.fewerSuggestions ? 3 : limit);
 
+  // Each suggestion counts as shown once per display of the row.
+  const shownIds = shown.map((product) => product.id).join(',');
+  useEffect(() => {
+    if (!shownIds) return;
+    for (const productId of shownIds.split(',')) {
+      trackRecommendation(profile, villagerId, 'recommendation_shown', { productId, feature });
+    }
+  }, [shownIds]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (state.status !== 'ready' || shown.length === 0) return null;
   const Heading = `h${headingLevel}`;
 
   function dismiss(productId) {
     setState((current) => ({ ...current, items: current.items.filter((item) => item.id !== productId) }));
-    if (profile.consents.personalization) {
-      sendEvents([recommendationEvent('recommendation_dismissed', villagerId, feature, productId)]);
-    }
+    trackRecommendation(profile, villagerId, 'recommendation_dismissed', { productId, feature }, { urgent: true });
   }
 
   return (
@@ -67,7 +68,7 @@ export default function Suggestions({ feature, title, subtitle, params, limit = 
         </div>
         <div className="showcase__cards">
           {shown.map((product) => (
-            <ProductCard key={product.id} product={product} reason={product.reason}
+            <ProductCard key={product.id} product={product} reason={product.reason} feature={feature}
               onDismiss={() => dismiss(product.id)} />
           ))}
         </div>

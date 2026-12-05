@@ -21,4 +21,11 @@ export const config = {
   clientDist: path.join(webDir, 'dist'),
   recoApiUrl: (process.env.RECO_API_URL || 'http://localhost:8000').replace(/\/$/, ''),
   recoTimeoutMs: Number(process.env.RECO_TIMEOUT_MS || 800),
+  // Server data (orders, events, counters). Empty: kept in memory only.
+  dataFile: process.env.DATA_FILE === '' ? null : resolveFromRepo(process.env.DATA_FILE, 'web/data/store.json'),
+  // Address the browser uses, for Stripe's return pages. Empty: taken from each request.
+  publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''),
+  // Stripe in test mode. Without the secret key, a simulated provider is used.
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY || '',
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
 };

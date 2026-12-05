@@ -56,6 +56,28 @@ export function eraseVillagerData(villagerId) {
   return getJson(`/api/villagers/${encodeURIComponent(villagerId)}`, { method: 'DELETE' });
 }
 
+// Creates the order and returns { order, checkout_url, provider }. Throws with the
+// server's message when the cart cannot be ordered (stock, payment page unavailable).
+export function createOrder(body) {
+  return getJson('/api/orders', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+}
+
+export function fetchOrder(id) {
+  return getJson(`/api/orders/${encodeURIComponent(id)}`);
+}
+
+export function payWithTestProvider(orderId, outcome) {
+  return getJson(`/api/payments/simulated/${encodeURIComponent(orderId)}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ outcome }),
+  });
+}
+
+export function fetchBackofficeSummary(includeSimulated) {
+  return getJson(`/api/backoffice/summary${includeSimulated ? '' : '?simulated=exclude'}`);
+}
+
 // Sends events without making the villager wait. sendBeacon also delivers them when
 // the page is being closed (bootstrap step W1).
 export function sendEvents(events) {

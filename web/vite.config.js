@@ -11,7 +11,10 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       port: Number(env.CLIENT_DEV_PORT || 5173),
-      proxy: { '/api': `http://localhost:${sitePort}` },
+      proxy: {
+        '/api': `http://localhost:${sitePort}`,
+        '/ws': { target: `ws://localhost:${sitePort}`, ws: true },
+      },
     },
     build: { outDir: '../dist', emptyOutDir: true },
   };

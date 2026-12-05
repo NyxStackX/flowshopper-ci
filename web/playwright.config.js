@@ -10,6 +10,10 @@ const mockPort = storePort + 2;
 // Optional: path to an already installed Chrome or Chromium (useful offline).
 const executablePath = process.env.PW_CHROMIUM_PATH || undefined;
 
+// Test servers keep their data in memory and always use the test payment page,
+// whatever the developer's .env says.
+const TEST_SERVER_ENV = { DATA_FILE: '', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' };
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -32,14 +36,14 @@ export default defineConfig({
     {
       command: 'node server/index.js',
       url: `http://localhost:${storePort}/api/health`,
-      env: { SITE_PORT: String(storePort), RECO_API_URL: `http://localhost:${mockPort}` },
+      env: { SITE_PORT: String(storePort), RECO_API_URL: `http://localhost:${mockPort}`, ...TEST_SERVER_ENV },
       reuseExistingServer: !process.env.CI,
     },
     {
       // Nothing listens on port 9: every call to the recommendation system fails.
       command: 'node server/index.js',
       url: `http://localhost:${noRecoPort}/api/health`,
-      env: { SITE_PORT: String(noRecoPort), RECO_API_URL: 'http://localhost:9', RECO_TIMEOUT_MS: '300' },
+      env: { SITE_PORT: String(noRecoPort), RECO_API_URL: 'http://localhost:9', RECO_TIMEOUT_MS: '300', ...TEST_SERVER_ENV },
       reuseExistingServer: !process.env.CI,
     },
   ],

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { trackSite } from './events.js';
 import Header, { Logo } from './components/Header.jsx';
 import { DEMO_VILLAGERS, useVillager } from './state/villager.jsx';
 import Home from './pages/Home.jsx';
@@ -9,6 +10,9 @@ import Product from './pages/Product.jsx';
 import Cart from './pages/Cart.jsx';
 import Account from './pages/Account.jsx';
 import MyData from './pages/MyData.jsx';
+import Order from './pages/Order.jsx';
+import TestPayment from './pages/TestPayment.jsx';
+import Backoffice from './backoffice/Backoffice.jsx';
 import Welcome from './pages/Welcome.jsx';
 
 function Footer() {
@@ -72,8 +76,26 @@ function useDisplayClasses() {
   }, [largeText, largeButtons]);
 }
 
+// With the "help improve the store" consent only: which pages are used, nothing else.
+function usePageViews() {
+  const { profile } = useVillager();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    trackSite(profile, 'page_viewed', { path: pathname.replace(/\/(products|orders|pay)\/[^/]+/, '/$1/:id') });
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 export default function App() {
   useDisplayClasses();
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/backoffice')) {
+    return <Routes><Route path="/backoffice/*" element={<Backoffice />} /></Routes>;
+  }
+  return <Store />;
+}
+
+function Store() {
+  usePageViews();
   return (
     <>
       <a href="#main" className="skip-link">Skip to content</a>
@@ -89,6 +111,8 @@ export default function App() {
           <Route path="/account" element={<Account />} />
           <Route path="/account/data" element={<MyData />} />
           <Route path="/welcome" element={<Welcome />} />
+          <Route path="/pay/:id" element={<TestPayment />} />
+          <Route path="/orders/:id" element={<Order />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
