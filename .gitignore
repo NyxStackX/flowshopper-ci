@@ -7,6 +7,15 @@ dist/
 build/
 coverage/
 *.log
+web/data/
 models/*.pkl
 models/*.joblib
 .DS_Store
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.sqlite
+*.sqlite3
+*.db
+npm-debug.log*

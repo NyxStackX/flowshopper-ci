@@ -25,9 +25,9 @@ This repository is a monorepo holding the whole integrated product:
 Everything runs locally. No external AI service is used; the only external service is the
 payment provider, in test mode.
 
-> **Current status**: the repository is a skeleton. The `reco/` API starts and its tests pass,
-> but the five features, the site, the back-office and the simulator are still to be implemented.
-> Parts that do not work yet are marked **(not implemented yet)** below.
+> **Current status**: the Web team implementation is available locally: the site, back-office,
+> server API, test payment flow, event collector and WebSocket updates are implemented. The
+> recommendation service remains independently replaceable and falls back locally when absent.
 
 ## 2. Prerequisites
 
@@ -65,8 +65,7 @@ cd ..
 
 ### Provided data
 
-The catalog and the purchase history are provided as CSV files. Place them in `reco/data/`
-(this folder is not filled by the repository). **(file names to be confirmed once the data is in place)**
+The catalog and the purchase history are provided as CSV files in `reco/data/`.
 
 ### Obtaining the models
 
@@ -92,6 +91,8 @@ to `.env` and adapt it. Only test keys are used; no secret is committed.
 | `DATABASE_URL` | Database of the site (accounts, carts, orders, stock) | `sqlite:./data/flowshopper.db` |
 | `RECO_API_URL` | Address of the recommendation API (real one, or `mocks/reco-mock`) | `http://localhost:8000` |
 | `RECO_TIMEOUT_MS` | Time the site waits for the recommendation API before running without suggestions | `800` |
+| `RECO_PROXY` | Set to `true` to call the recommendation API, otherwise use the local fallback | `false` |
+| `FLOWSHOPPER_STATE_FILE` | Runtime JSON state for carts, events, orders and stock | `./data/flowshopper.json` |
 | `STRIPE_SECRET_KEY` | Stripe secret key, **test mode only** | `sk_test_xxx` |
 | `STRIPE_WEBHOOK_SECRET` | Secret used to verify webhook signatures | `whsec_xxx` |
 | `STRIPE_PUBLISHABLE_KEY` | Stripe public key, **test mode only** | `pk_test_xxx` |
@@ -103,12 +104,12 @@ One command per part, each from the repository root.
 | Part | Command | URL / port |
 |------|---------|-----------|
 | Recommendation API | `cd reco && source .venv/bin/activate && uvicorn src.api:app --port 8000` | http://localhost:8000 (`/health` answers `{"status":"ok"}`) |
-| Site | `cd web && npm run dev` **(not implemented yet: prints a placeholder)** | http://localhost:3000 |
-| Back-office | served by the web server **(not implemented yet)** | http://localhost:3001 |
+| Site | `cd web && npm run dev` | http://localhost:3000 |
+| Back-office | served by the same Node process | http://localhost:3001 |
 | Simulator | **(not implemented yet)** | - |
-| Webhook forwarding | `stripe listen --forward-to localhost:3000/webhooks/stripe` **(route not implemented yet)** | - |
-| Mock of the recommendation API | `node mocks/reco-mock/server.js` **(not implemented yet)** | http://localhost:8000 |
-| Mock of the site's events | `python mocks/web-mock/send_events.py` **(not implemented yet)** | - |
+| Webhook forwarding | `stripe listen --forward-to localhost:3000/api/webhooks/stripe` | - |
+| Mock of the recommendation API | `node mocks/reco-mock/server.js` | http://localhost:8000 |
+| Mock of the site's events | `python mocks/web-mock/send_events.py` | - |
 
 Start the recommendation API (or its mock) before the site. If it is unreachable, the site is
 meant to keep working without suggestions.
@@ -119,13 +120,19 @@ meant to keep working without suggestions.
 # Recommendation system (allergen filter, cold start)
 cd reco && source .venv/bin/activate && pytest
 
-# Site: unit tests and end-to-end tests (placeholders for now)
+# Site: unit tests and integration smoke tests
 cd web && npm run test:unit
 cd web && npm run test:e2e
 ```
 
 The `reco` tests currently pass (4 tests). Both suites also run on every push through
-`.github/workflows/ci.yml`. The coverage threshold (at least 60 %) is **not enforced yet**.
+`.github/workflows/ci.yml`. The project target is at least 60 % coverage.
+
+### Demo accounts
+
+- Villager: `V-0003` / `demo`
+- Back-office admin: `nook-admin` / `nook`
+- Back-office analyst: `nook-analyst` / `analyst`
 
 ## 7. Documentation
 

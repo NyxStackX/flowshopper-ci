@@ -3,12 +3,166 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Flowshopper</title>
+  <title>Flowshopper - island groceries</title>
+  <style>
+    :root { color-scheme: light; --blue:#1748e8; --ink:#14213d; --muted:#5e6b85; --paper:#f6f8fc; --card:#fff; --accent:#ff6b4a; --line:#dce3f0; --ok:#147d54; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family: Inter, ui-sans-serif, system-ui, sans-serif; color:var(--ink); background:var(--paper); line-height:1.5; }
+    header { background:var(--blue); color:white; padding:2rem max(1rem, calc((100% - 1180px)/2)); }
+    header .bar { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; }
+    header h1 { margin:0; font-size:clamp(2rem,4vw,3.8rem); letter-spacing:-.05em; }
+    header p { margin:.3rem 0 0; color:#dce5ff; }
+    .page { width:min(1180px, calc(100% - 2rem)); margin:1.5rem auto 4rem; }
+    .grid { display:grid; grid-template-columns: minmax(0, 1fr) 320px; gap:1rem; align-items:start; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:1rem; box-shadow:0 6px 22px #172b4d0b; }
+    .card h2, .card h3 { margin-top:0; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:.6rem; margin-bottom:1rem; }
+    input, select, button { font:inherit; border-radius:10px; border:1px solid #b8c5dc; padding:.65rem .75rem; }
+    input, select { background:#fff; min-width:0; }
+    button { cursor:pointer; background:var(--blue); color:white; border-color:var(--blue); font-weight:700; }
+    button.secondary { background:white; color:var(--blue); }
+    button.danger { background:#9e2f2f; border-color:#9e2f2f; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #ffbc00; outline-offset:2px; }
+    .products { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:.8rem; }
+    .product { display:flex; flex-direction:column; gap:.5rem; border:1px solid var(--line); border-radius:14px; padding:.8rem; min-height:235px; }
+    .product h3 { font-size:1rem; margin:0; }
+    .product p { color:var(--muted); font-size:.9rem; margin:0; }
+    .product .meta { margin-top:auto; display:flex; justify-content:space-between; gap:.5rem; align-items:center; }
+    .pill { display:inline-block; background:#edf2ff; color:#2041a4; border-radius:999px; padding:.18rem .55rem; font-size:.76rem; }
+    .price { font-weight:800; white-space:nowrap; }
+    .recommendations { display:grid; gap:.6rem; }
+    .recommendation { border-left:4px solid var(--accent); background:#fff7f4; padding:.65rem .8rem; border-radius:8px; }
+    .recommendation strong { display:block; }
+    .cart-row { display:flex; justify-content:space-between; gap:.5rem; border-bottom:1px solid var(--line); padding:.6rem 0; }
+    .cart-row:last-child { border-bottom:0; }
+    .notice { padding:.75rem 1rem; border-radius:10px; background:#fff8df; border:1px solid #f1d77d; }
+    .status { min-height:1.5rem; color:var(--muted); }
+    .status.ok { color:var(--ok); }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    dialog { border:0; border-radius:18px; max-width:440px; width:calc(100% - 2rem); box-shadow:0 20px 70px #0004; }
+    dialog::backdrop { background:#0b173866; }
+    .form { display:grid; gap:.65rem; }
+    .form label { display:grid; gap:.25rem; font-weight:700; }
+    @media (max-width: 800px) { .grid { grid-template-columns:1fr; } }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>Flowshopper</h1>
-    <p>The grocery store that knows its villagers.</p>
+  <header>
+    <div class="bar">
+      <div><h1>FLOWSHOPPER</h1><p>The grocery store that knows its villagers.</p></div>
+      <div id="account-actions"><button class="secondary" id="open-login">Sign in</button></div>
+    </div>
+  </header>
+  <main class="page">
+    <div id="global-status" class="status" role="status" aria-live="polite"></div>
+    <section class="card" aria-labelledby="welcome-title">
+      <h2 id="welcome-title">A calmer way to shop</h2>
+      <p>Tell us what matters to you. Flowshopper keeps suggestions short, explains them, and never recommends one of your declared allergens.</p>
+      <div class="toolbar">
+        <button id="open-preferences" class="secondary">My preferences</button>
+        <button id="checkout" disabled>Checkout with test payment</button>
+      </div>
+    </section>
+    <div class="grid" style="margin-top:1rem">
+      <section class="card" aria-labelledby="catalog-title">
+        <h2 id="catalog-title">Catalog</h2>
+        <div class="toolbar">
+          <label class="visually-hidden" for="search">Search products</label>
+          <input id="search" type="search" placeholder="Search bread, fruit, juice…" autocomplete="off">
+          <label class="visually-hidden" for="category">Filter by category</label>
+          <select id="category"><option value="">All categories</option></select>
+        </div>
+        <div id="products" class="products" aria-live="polite"></div>
+      </section>
+      <aside class="card" aria-labelledby="cart-title">
+        <h2 id="cart-title">Your cart</h2>
+        <div id="cart" aria-live="polite"></div>
+        <p id="cart-total" class="price"></p>
+      </aside>
+    </div>
+    <section class="card" style="margin-top:1rem" aria-labelledby="recommendations-title">
+      <h2 id="recommendations-title">Suggestions for you</h2>
+      <p id="recommendation-note">Sign in to get suggestions based only on what you choose to share.</p>
+      <div id="recommendations" class="recommendations"></div>
+    </section>
   </main>
+
+  <dialog id="login-dialog" aria-labelledby="login-title">
+    <form method="dialog" class="form" id="login-form">
+      <h2 id="login-title">Sign in</h2>
+      <p>Demo villagers use the password <code>demo</code>. Use <code>V-0003</code> to explore an existing history.</p>
+      <label>Villager ID<input name="userId" required value="V-0003" autocomplete="username"></label>
+      <label>Password<input name="password" type="password" required value="demo" autocomplete="current-password"></label>
+      <div class="toolbar"><button value="cancel" class="secondary">Cancel</button><button type="submit">Sign in</button></div>
+      <p id="login-status" class="status" role="alert"></p>
+    </form>
+  </dialog>
+
+  <dialog id="preferences-dialog" aria-labelledby="preferences-title">
+    <form method="dialog" class="form" id="preferences-form">
+      <h2 id="preferences-title">My preferences</h2>
+      <label>Favorite categories<input name="favoriteCategories" placeholder="Bakery|Fruits & Vegetables"></label>
+      <label>Declared diets<input name="declaredDiets" placeholder="vegan|vegetarian"></label>
+      <label>Declared allergens<input name="declaredAllergens" placeholder="gluten|milk"></label>
+      <label><input type="checkbox" name="personalizationConsent"> Allow personalized recommendations</label>
+      <label><input type="checkbox" name="analyticsConsent"> Allow product analytics</label>
+      <div class="toolbar"><button value="cancel" class="secondary">Cancel</button><button type="submit">Save choices</button></div>
+    </form>
+  </dialog>
+
+  <script>
+    const state = { token: localStorage.getItem('flowshopper_token'), user: null, cart: null };
+    const $ = (selector) => document.querySelector(selector);
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
+    const api = async (path, options = {}) => {
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (state.token) headers.Authorization = `Bearer ${state.token}`;
+      const response = await fetch(path, { ...options, headers });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
+      return payload;
+    };
+    const setStatus = (message, ok = false) => { $('#global-status').textContent = message; $('#global-status').className = `status${ok ? ' ok' : ''}`; };
+    const consent = () => ({ personalization: Boolean(state.user?.personalizationConsent), analytics: Boolean(state.user?.analyticsConsent) });
+    async function sendEvent(type, payload = {}) { try { await api('/api/events', { method:'POST', body:JSON.stringify({ type, payload, consent:consent() }) }); } catch {} }
+
+    function renderProducts(products) {
+      $('#products').innerHTML = products.length ? products.map((product) => `<article class="product"><span class="pill">${escapeHtml(product.category)}</span><h3>${escapeHtml(product.name)}</h3><p>${escapeHtml(product.description.slice(0, 105))}…</p><p>${product.stock} in stock · ${escapeHtml(product.labels.join(', ') || 'everyday staple')}</p><div class="meta"><span class="price">${product.priceBells} bells</span><button data-add="${escapeHtml(product.id)}" aria-label="Add ${escapeHtml(product.name)} to cart">Add</button></div></article>`).join('') : '<p>No products match your search.</p>';
+      document.querySelectorAll('[data-add]').forEach((button) => button.addEventListener('click', async () => {
+        if (!state.user) return $('#login-dialog').showModal();
+        try { state.cart = await api('/api/cart/items', { method:'POST', body:JSON.stringify({ productId:button.dataset.add, quantity:1, consent:consent() }) }); renderCart(); setStatus('Added to your cart.', true); } catch (error) { setStatus(error.message); }
+      }));
+    }
+    function renderCart() {
+      const cart = state.cart || { items:[], totalBells:0 };
+      $('#cart').innerHTML = cart.items.length ? cart.items.map((item) => `<div class="cart-row"><span>${escapeHtml(item.product.name)} × ${item.quantity}</span><button class="danger" data-remove="${escapeHtml(item.productId)}" aria-label="Remove ${escapeHtml(item.product.name)}">×</button></div>`).join('') : '<p>Your cart is empty.</p>';
+      $('#cart-total').textContent = cart.items.length ? `Total: ${cart.totalBells} bells` : '';
+      $('#checkout').disabled = !state.user || !cart.items.length;
+      document.querySelectorAll('[data-remove]').forEach((button) => button.addEventListener('click', async () => { state.cart = await api(`/api/cart/items/${encodeURIComponent(button.dataset.remove)}`, { method:'DELETE' }); renderCart(); }));
+    }
+    async function loadCatalog() {
+      const payload = await api(`/api/products?q=${encodeURIComponent($('#search').value)}&category=${encodeURIComponent($('#category').value)}`);
+      if (!$('#category').dataset.loaded) { $('#category').insertAdjacentHTML('beforeend', payload.categories.map((category) => `<option>${escapeHtml(category)}</option>`).join('')); $('#category').dataset.loaded = 'true'; }
+      renderProducts(payload.products);
+    }
+    async function loadRecommendations() {
+      if (!state.user) { $('#recommendations').innerHTML = ''; $('#recommendation-note').textContent = 'Sign in to get suggestions based only on what you choose to share.'; return; }
+      const features = ['usual', 'buy_again', 'picked_for_you', 'cold_start'];
+      const responses = await Promise.all(features.map((feature) => api(`/api/recommendations/${feature}`).catch(() => ({ feature, items:[] }))));
+      $('#recommendation-note').textContent = 'Every suggestion includes a reason. Dismissed suggestions are never added to your cart automatically.';
+      $('#recommendations').innerHTML = responses.flatMap((response) => response.items.slice(0, 3).map((item) => `<div class="recommendation"><strong>${escapeHtml(item.product?.name || item.name || item.product_id || 'Product')}</strong><span>${escapeHtml(item.reason || 'A good fit for your shop.')}</span><button class="secondary" data-reco="${escapeHtml(item.product?.id || item.id || item.product_id)}" data-feature="${escapeHtml(response.feature)}">Add to cart</button></div>`)).join('') || '<p>No suggestions yet. Your first preferences will help.</p>';
+      document.querySelectorAll('[data-reco]').forEach((button) => button.addEventListener('click', async () => { try { state.cart = await api('/api/cart/items', { method:'POST', body:JSON.stringify({ productId:button.dataset.reco, quantity:1, consent:consent() }) }); await sendEvent('recommendation_added_to_cart', { feature:button.dataset.feature, productId:button.dataset.reco }); renderCart(); setStatus('Suggestion added to your cart.', true); } catch (error) { setStatus(error.message); } }));
+      await sendEvent('recommendation_shown', { feature:'picked_for_you' });
+    }
+    async function refreshUser() { if (!state.token) return; try { const payload = await api('/api/me'); state.user = payload.user; state.cart = payload.cart; renderCart(); $('#account-actions').innerHTML = `<span>Signed in as ${escapeHtml(state.user.id)}</span> <button class="secondary" id="logout">Sign out</button>`; $('#logout').addEventListener('click', async () => { await api('/api/auth/logout', { method:'POST' }); localStorage.removeItem('flowshopper_token'); state.token = null; state.user = null; state.cart = null; location.reload(); }); await loadRecommendations(); } catch { localStorage.removeItem('flowshopper_token'); state.token = null; } }
+    $('#open-login').addEventListener('click', () => $('#login-dialog').showModal());
+    $('#login-form').addEventListener('submit', async (event) => { event.preventDefault(); const data = Object.fromEntries(new FormData(event.currentTarget)); try { const payload = await api('/api/auth/login', { method:'POST', body:JSON.stringify(data) }); state.token = payload.token; localStorage.setItem('flowshopper_token', state.token); $('#login-dialog').close(); await refreshUser(); setStatus(`Welcome, ${state.user.id}.`, true); } catch (error) { $('#login-status').textContent = error.message; } });
+    $('#open-preferences').addEventListener('click', () => { if (!state.user) return $('#login-dialog').showModal(); const form = $('#preferences-form'); form.favoriteCategories.value = state.user.favoriteCategories.join('|'); form.declaredDiets.value = state.user.declaredDiets.join('|'); form.declaredAllergens.value = state.user.declaredAllergens.join('|'); form.personalizationConsent.checked = Boolean(state.user.personalizationConsent); form.analyticsConsent.checked = Boolean(state.user.analyticsConsent); $('#preferences-dialog').showModal(); });
+    $('#preferences-form').addEventListener('submit', async (event) => { event.preventDefault(); const data = Object.fromEntries(new FormData(event.currentTarget)); const payload = { favoriteCategories:data.favoriteCategories.split('|').map((x) => x.trim()).filter(Boolean), declaredDiets:data.declaredDiets.split('|').map((x) => x.trim()).filter(Boolean), declaredAllergens:data.declaredAllergens.split('|').map((x) => x.trim()).filter(Boolean), personalizationConsent:event.currentTarget.personalizationConsent.checked, analyticsConsent:event.currentTarget.analyticsConsent.checked }; try { state.user = (await api('/api/me/preferences', { method:'PATCH', body:JSON.stringify(payload) })).user; $('#preferences-dialog').close(); await loadCatalog(); await loadRecommendations(); setStatus('Preferences saved.', true); } catch (error) { setStatus(error.message); } });
+    $('#checkout').addEventListener('click', async () => { try { const payload = await api('/api/orders/checkout', { method:'POST', body:'{}' }); await api('/api/payments/test/confirm', { method:'POST', body:JSON.stringify({ orderId:payload.order.id }) }); state.cart = await api('/api/cart'); renderCart(); setStatus(`Order ${payload.order.id} confirmed in test mode.`, true); } catch (error) { setStatus(error.message); } });
+    $('#search').addEventListener('input', () => { clearTimeout(window.searchTimer); window.searchTimer = setTimeout(() => loadCatalog().catch((error) => setStatus(error.message)), 220); });
+    $('#category').addEventListener('change', () => loadCatalog().catch((error) => setStatus(error.message)));
+    loadCatalog().catch((error) => setStatus(error.message)); refreshUser(); renderCart();
+  </script>
 </body>
 </html>
