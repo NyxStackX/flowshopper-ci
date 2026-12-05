@@ -22,26 +22,26 @@ function Footer() {
       <div className="container footer__grid">
         <div className="footer__about">
           <p className="footer__brand"><Logo />flowshopper</p>
-          <p>The island grocery store that knows your usual cart, and always tells you why it suggests something.</p>
+          <p>L'épicerie de l'île qui connaît votre panier habituel, et vous dit toujours pourquoi elle vous suggère un produit.</p>
         </div>
-        <nav aria-label="Store" className="footer__col">
-          <p className="footer__heading">Store</p>
+        <nav aria-label="Boutique" className="footer__col">
+          <p className="footer__heading">Boutique</p>
           <ul>
-            <li><Link to="/aisles">All products</Link></li>
-            <li><Link to="/cart">My cart</Link></li>
-            <li><Link to="/account">My account</Link></li>
+            <li><Link to="/aisles">Tous les produits</Link></li>
+            <li><Link to="/cart">Mon panier</Link></li>
+            <li><Link to="/account">Mon compte</Link></li>
           </ul>
         </nav>
-        <nav aria-label="Privacy" className="footer__col">
-          <p className="footer__heading">Your data</p>
+        <nav aria-label="Vie privée" className="footer__col">
+          <p className="footer__heading">Vos données</p>
           <ul>
-            <li><Link to="/account/data">My data</Link></li>
-            <li><Link to="/account">Consents</Link></li>
+            <li><Link to="/account/data">Mes données</Link></li>
+            <li><Link to="/account">Consentements</Link></li>
           </ul>
         </nav>
         <div className="footer__col">
           <label className="footer__demo">
-            <span className="footer__heading">Demo sign-in</span>
+            <span className="footer__heading">Connexion de démo</span>
             <select value={villagerId} onChange={(event) => switchVillager(event.target.value)}>
               {DEMO_VILLAGERS.map((id) => <option key={id} value={id}>{id}</option>)}
             </select>
@@ -49,8 +49,8 @@ function Footer() {
         </div>
       </div>
       <div className="container footer__bottom">
-        <p>Flowshopper, an Epitech project</p>
-        <p>Prices in bells</p>
+        <p>Flowshopper, un projet Epitech</p>
+        <p>Prix en clochettes</p>
       </div>
     </footer>
   );
@@ -59,8 +59,8 @@ function Footer() {
 function NotFound() {
   return (
     <div className="container page stack">
-      <h1 className="title">Page not found</h1>
-      <p><Link to="/">Back to the store</Link></p>
+      <h1 className="title">Page introuvable</h1>
+      <p><Link to="/">Retour à la boutique</Link></p>
     </div>
   );
 }
@@ -98,7 +98,7 @@ function Store() {
   usePageViews();
   return (
     <>
-      <a href="#main" className="skip-link">Skip to content</a>
+      <a href="#main" className="skip-link">Aller au contenu</a>
       <Header />
       <main id="main" className="main" tabIndex="-1">
         <Routes>

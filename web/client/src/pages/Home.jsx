@@ -5,13 +5,14 @@ import Suggestions, { useRecommendations } from '../components/Suggestions.jsx';
 import { useCart } from '../state/cart.jsx';
 import { useVillager } from '../state/villager.jsx';
 import { AisleArt, Icon } from '../visual.jsx';
+import { aisleName, products as productCount } from '../fr.js';
 
 // Three drawn cards in the hero, for decoration only.
 function HeroStack() {
   const cards = [
-    { icon: 'Bread', tint: 'peach', name: 'Baguette', price: '173 bells' },
-    { icon: 'Cherries', tint: 'rose', name: 'Strawberries', price: '320 bells' },
-    { icon: 'Cheese', tint: 'butter', name: 'Brie', price: '410 bells' },
+    { icon: 'Bread', tint: 'peach', name: 'Baguette', price: '173 clochettes' },
+    { icon: 'Cherries', tint: 'rose', name: 'Fraises', price: '320 clochettes' },
+    { icon: 'Cheese', tint: 'butter', name: 'Brie', price: '410 clochettes' },
   ];
   return (
     <div className="hero__stack" aria-hidden="true">
@@ -39,16 +40,16 @@ function AisleGrid({ favorites }) {
   return (
     <section aria-labelledby="aisles-title" className="band band--white">
       <div className="container">
-        <h2 id="aisles-title" className="band__title">Shop by aisle</h2>
-        <p className="band__subtitle">Find what you need in two clicks</p>
+        <h2 id="aisles-title" className="band__title">Nos rayons</h2>
+        <p className="band__subtitle">Trouvez ce qu'il vous faut en deux clics</p>
         <ul className="aisle-grid">
           {[...aisles].sort((a, b) => favorites.includes(b.name) - favorites.includes(a.name)).map(({ name, count }) => (
             <li key={name}>
               <Link to={`/aisles/${encodeURIComponent(name)}`} className={`aisle-tile${favorites.includes(name) ? ' aisle-tile--favorite' : ''}`}>
-                {favorites.includes(name) && <span className="aisle-tile__badge">Your aisle</span>}
+                {favorites.includes(name) && <span className="aisle-tile__badge">Votre rayon</span>}
                 <AisleArt aisle={name} />
-                <span className="aisle-tile__name">{name}</span>
-                <span className="aisle-tile__count">{count} products</span>
+                <span className="aisle-tile__name">{aisleName(name)}</span>
+                <span className="aisle-tile__count">{productCount(count)}</span>
               </Link>
             </li>
           ))}
@@ -59,10 +60,10 @@ function AisleGrid({ favorites }) {
 }
 
 const PROMISES = [
-  { icon: 'Sparkle', title: 'Suggestions that say why', text: 'Each suggestion comes with its reason: an order you repeat, a product you often forget, what the island buys.' },
-  { icon: 'HandHeart', title: 'You stay in control', text: 'Hide any suggestion with "Not now". Personal suggestions stay off until you turn them on.' },
-  { icon: 'ShieldCheck', title: 'Your allergies first', text: 'Products with an allergen you declared are flagged, and never suggested to you.' },
-  { icon: 'Lightning', title: 'Always open', text: 'If suggestions are down, the store keeps working: search, aisles and cart as usual.' },
+  { icon: 'Sparkle', title: 'Des suggestions qui disent pourquoi', text: "Chaque suggestion vient avec sa raison : une commande que vous répétez, un produit souvent oublié, ce que l'île achète." },
+  { icon: 'HandHeart', title: 'Vous gardez la main', text: 'Masquez une suggestion avec « Pas maintenant ». Les suggestions personnelles restent éteintes tant que vous ne les activez pas.' },
+  { icon: 'ShieldCheck', title: "Vos allergies d'abord", text: 'Les produits avec un allergène que vous avez déclaré sont signalés, et jamais suggérés.' },
+  { icon: 'Lightning', title: 'Toujours ouvert', text: 'Si les suggestions sont en panne, la boutique continue : recherche, rayons et panier comme d\'habitude.' },
 ];
 
 export default function Home() {
@@ -80,15 +81,15 @@ export default function Home() {
     const answer = await fetchRecommendations('usual', { user_id: villagerId, k: 10 });
     const products = answer.items.filter((product) => product.in_stock);
     if (!answer.available) {
-      setUsualMessage('Your usual cart cannot be prepared right now. You can still shop by aisle or search.');
+      setUsualMessage("Votre panier habituel ne peut pas être préparé pour l'instant. Vous pouvez toujours parcourir les rayons ou chercher.");
       return;
     }
     if (!products.length) {
-      setUsualMessage('You have no usual products yet. They appear after your first orders.');
+      setUsualMessage("Vous n'avez pas encore de produits habituels. Ils apparaissent après vos premières commandes.");
       return;
     }
     cart.addMany(products);
-    navigate('/cart', { state: { notice: `${products.length} usual products added. Check them before paying.` } });
+    navigate('/cart', { state: { notice: `${products.length > 1 ? `${products.length} produits habituels ajoutés` : '1 produit habituel ajouté'}. Vérifiez votre panier avant de payer.` } });
   }
 
   return (
@@ -96,16 +97,16 @@ export default function Home() {
       <section aria-labelledby="welcome" className="hero">
         <div className="container hero__inner">
           <div className="hero__text">
-            <p className="pill"><Icon name="Basket" size={16} weight="bold" />Shopping as {villagerId}</p>
-            <h1 id="welcome" className="hero__title">Your weekly shop, ready in one step</h1>
-            <p className="hero__lead">Add your usual products in one go, change what you want, then pay. Fresh from the island, every week.</p>
+            <p className="pill"><Icon name="Basket" size={16} weight="bold" />Connecté en tant que {villagerId}</p>
+            <h1 id="welcome" className="hero__title">Vos courses de la semaine, prêtes en un geste</h1>
+            <p className="hero__lead">Ajoutez vos produits habituels d'un coup, changez ce que vous voulez, puis payez. Frais de l'île, chaque semaine.</p>
             <div className="row">
               {personal && (
                 <button type="button" className="button button--dark button--large" onClick={redoUsualCart}>
-                  <Icon name="ClockCounterClockwise" size={20} />Redo my usual cart
+                  <Icon name="ClockCounterClockwise" size={20} />Refaire mon panier habituel
                 </button>
               )}
-              <Link to="/aisles" className="button button--outline button--large">Browse the aisles</Link>
+              <Link to="/aisles" className="button button--outline button--large">Parcourir les rayons</Link>
             </div>
             {usualMessage && <p role="status" className="notice">{usualMessage}</p>}
           </div>
@@ -122,10 +123,10 @@ export default function Home() {
           <div className="first-visit">
             <span className="aisle-art art--mint" aria-hidden="true"><Icon name="HandHeart" size={34} weight="duotone" className="art__icon" /></span>
             <div>
-              <h2 id="first-visit-title" className="first-visit__title">First visit? Set up your store in one minute</h2>
-              <p>Tell us your allergies, your diet and your favourite aisles. Only what you want.</p>
+              <h2 id="first-visit-title" className="first-visit__title">Première visite ? Réglez votre boutique en une minute</h2>
+              <p>Indiquez vos allergies, votre régime et vos rayons préférés. Seulement ce que vous voulez.</p>
             </div>
-            <Link to="/welcome" className="button button--dark">Set up my store</Link>
+            <Link to="/welcome" className="button button--dark">Régler ma boutique</Link>
           </div>
         </section>
       )}
@@ -135,11 +136,11 @@ export default function Home() {
           <div className="consent-banner">
             <span className="consent-banner__icon"><Icon name="Sparkle" size={26} weight="duotone" /></span>
             <div>
-              <h2 id="consent-title" className="consent-banner__title">Want suggestions made for you?</h2>
-              <p>We use only your past orders, never guesses about your health. You can turn it off any time.</p>
+              <h2 id="consent-title" className="consent-banner__title">Envie de suggestions faites pour vous ?</h2>
+              <p>Nous utilisons seulement vos commandes passées, jamais de suppositions sur votre santé. Vous pouvez l'éteindre à tout moment.</p>
             </div>
             <button type="button" className="button button--butter" onClick={() => setConsent('personalization', true)}>
-              Turn on personal suggestions
+              Activer les suggestions personnelles
             </button>
           </div>
         </section>
@@ -147,30 +148,30 @@ export default function Home() {
 
       {popular.status === 'unavailable' && (
         <div className="container">
-          <p role="status" className="notice">Suggestions are not available right now. The store works as usual: browse the aisles or search.</p>
+          <p role="status" className="notice">Les suggestions ne sont pas disponibles pour le moment. La boutique fonctionne normalement : parcourez les rayons ou cherchez un produit.</p>
         </div>
       )}
 
       {personal && (
         <>
-          <Suggestions feature="buy_again" title="Don't forget" tone="cream"
-            subtitle="Likely in your next order, from your recent purchases"
+          <Suggestions feature="buy_again" title="N'oubliez pas" tone="cream"
+            subtitle="Sans doute dans votre prochaine commande, d'après vos achats récents"
             params={{ user_id: villagerId, k: 6 }} />
-          <Suggestions feature="usual" title="Your usual products" tone="lilac"
-            subtitle="What you buy most, recent orders first"
+          <Suggestions feature="usual" title="Vos produits habituels" tone="lilac"
+            subtitle="Ce que vous achetez le plus, commandes récentes en premier"
             params={{ user_id: villagerId, k: 6 }} />
         </>
       )}
 
-      <Suggestions feature="popular" title="Popular on the island" tone="peach"
-        subtitle="What villagers buy most this month"
+      <Suggestions feature="popular" title="Populaires sur l'île" tone="peach"
+        subtitle="Ce que les villageois achètent le plus ce mois-ci"
         params={{ user_id: villagerId, k: 6 }} />
 
       <AisleGrid favorites={profile.favoriteAisles} />
 
       <section aria-labelledby="promises-title" className="band">
         <div className="container">
-          <h2 id="promises-title" className="band__title">Why Flowshopper?</h2>
+          <h2 id="promises-title" className="band__title">Pourquoi Flowshopper ?</h2>
           <ul className="promises">
             {PROMISES.map((promise) => (
               <li key={promise.title} className="promise">
@@ -180,7 +181,7 @@ export default function Home() {
               </li>
             ))}
           </ul>
-          <p className="promises__more"><Link to="/account" className="link-strong">Manage my preferences</Link></p>
+          <p className="promises__more"><Link to="/account" className="link-strong">Gérer mes préférences</Link></p>
         </div>
       </section>
     </>

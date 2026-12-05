@@ -43,22 +43,22 @@ describe('ProductCard', () => {
   it('shows the brand once, the short name, the price and a readable add button', () => {
     renderInStore(<><ProductCard product={baguette} /><CartCount /></>);
     expect(screen.getByRole('link', { name: 'Baguette 1 piece' })).toBeTruthy();
-    expect(screen.getByText('173 bells')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Add Coral Bay Gourmet Baguette 1 piece to cart' }));
+    expect(screen.getByText('173 clochettes')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter Coral Bay Gourmet Baguette 1 piece au panier' }));
     expect(screen.getByText('Cart: 1 items, 173 bells')).toBeTruthy();
   });
 
   it('replaces the button when the product is out of stock', () => {
     renderInStore(<ProductCard product={{ ...baguette, in_stock: false }} />);
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText('Out of stock')).toBeTruthy();
+    expect(screen.getByText('Rupture de stock')).toBeTruthy();
   });
 
   it('shows the reason and a "Not now" button only for suggestions', () => {
     const onDismiss = vi.fn();
     renderInStore(<ProductCard product={baguette} reason="In 9 of your last 10 orders" onDismiss={onDismiss} />);
-    expect(screen.getByText('In 9 of your last 10 orders')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Not now/ }));
+    expect(screen.getByText('Dans 9 de vos 10 dernières commandes')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Pas maintenant/ }));
     expect(onDismiss).toHaveBeenCalled();
   });
 });
@@ -69,9 +69,9 @@ describe('Home', () => {
       '/api/recommendations/': { available: false, items: [] },
     }));
     renderInStore(<Home />);
-    await waitFor(() => expect(screen.getByText(/Suggestions are not available right now/)).toBeTruthy());
-    expect(screen.getByRole('link', { name: 'Browse the aisles' })).toBeTruthy();
-    expect(screen.queryByText("Don't forget")).toBeNull();
+    await waitFor(() => expect(screen.getByText(/Les suggestions ne sont pas disponibles pour le moment/)).toBeTruthy());
+    expect(screen.getByRole('link', { name: 'Parcourir les rayons' })).toBeTruthy();
+    expect(screen.queryByText("N'oubliez pas")).toBeNull();
   });
 
   it('asks for consent before any personal suggestion', async () => {
@@ -79,9 +79,9 @@ describe('Home', () => {
       '/api/recommendations/popular': { available: true, items: [{ ...baguette, reason: 'Bought by 220 villagers this month' }] },
     }));
     renderInStore(<Home />);
-    await waitFor(() => expect(screen.getByText('Bought by 220 villagers this month')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Acheté par 220 villageois ce mois-ci')).toBeTruthy());
     expect(fetchSpy.mock.calls.some(([url]) => String(url).includes('/usual'))).toBe(false);
-    expect(screen.getByRole('button', { name: 'Turn on personal suggestions' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Activer les suggestions personnelles' })).toBeTruthy();
   });
 
   it('shows "Don\'t forget" with reasons, and "Not now" hides a suggestion and tells the system', async () => {
@@ -91,9 +91,9 @@ describe('Home', () => {
       '/api/recommendations/': { available: true, items: [] },
     }));
     renderInStore(<Home />);
-    await waitFor(() => expect(screen.getByText("Don't forget")).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /Not now: hide Flowshopper Basics Croissants/ }));
-    expect(screen.queryByText("Don't forget")).toBeNull();
+    await waitFor(() => expect(screen.getByText("N'oubliez pas")).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Pas maintenant : masquer Flowshopper Basics Croissants/ }));
+    expect(screen.queryByText("N'oubliez pas")).toBeNull();
     expect(navigator.sendBeacon).toHaveBeenCalledTimes(1);
     const blob = navigator.sendBeacon.mock.calls[0][1];
     const sent = JSON.parse(await new Promise((resolve) => {
@@ -119,8 +119,8 @@ describe('Home', () => {
         </CartProvider></VillagerProvider>
       </MemoryRouter>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Redo my usual cart' }));
-    await waitFor(() => expect(screen.getByText('1 usual products added. Check them before paying.')).toBeTruthy());
+    fireEvent.click(await screen.findByRole('button', { name: 'Refaire mon panier habituel' }));
+    await waitFor(() => expect(screen.getByText('1 produit habituel ajouté. Vérifiez votre panier avant de payer.')).toBeTruthy());
     expect(screen.getByRole('link', { name: 'Baguette 1 piece' })).toBeTruthy();
   });
 });
@@ -129,11 +129,11 @@ describe('Cart', () => {
   it('changes quantities, totals and removes lines', () => {
     window.localStorage.setItem('fs.cart.V-0003', JSON.stringify([{ product: baguette, quantity: 2 }]));
     renderInStore(<Cart />);
-    expect(screen.getByText('346 bells', { selector: '.cart__price' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'One more Coral Bay Gourmet Baguette 1 piece' }));
-    expect(screen.getByText('519 bells', { selector: '.cart__price' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Coral Bay Gourmet Baguette 1 piece' }));
-    expect(screen.getByText(/Your cart is empty/)).toBeTruthy();
+    expect(screen.getByText('346 clochettes', { selector: '.cart__price' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Un de plus : Coral Bay Gourmet Baguette 1 piece' }));
+    expect(screen.getByText('519 clochettes', { selector: '.cart__price' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer Coral Bay Gourmet Baguette 1 piece' }));
+    expect(screen.getByText(/Votre panier est vide/)).toBeTruthy();
   });
 });
 
@@ -141,7 +141,7 @@ describe('Search', () => {
   it('says so when nothing matches', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(fakeFetch({ '/api/products': { count: 0, items: [] } }));
     renderInStore(<Search />, { route: '/search?q=caviar', path: '/search' });
-    await waitFor(() => expect(screen.getByText(/No product matches/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Aucun produit ne correspond/)).toBeTruthy());
   });
 });
 
@@ -156,14 +156,14 @@ describe('Product page', () => {
       '/api/recommendations/similar': { available: true, items: [{ ...baguette, reason: 'Breakfast bread, no milk' }] },
     }));
     renderInStore(<Product />, { route: '/products/FS-0016', path: '/products/:id' });
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Contains milk, an allergen you declared.'));
-    await waitFor(() => expect(screen.getByText('Replace with')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Contient : lait, un allergène que vous avez déclaré.'));
+    await waitFor(() => expect(screen.getByText('Remplacer par')).toBeTruthy());
   });
 
   it('builds the warning only from declared allergens', () => {
     expect(allergenWarning(croissants, [])).toBeNull();
     expect(allergenWarning(croissants, ['fish'])).toBeNull();
-    expect(allergenWarning({ ...croissants, allergens: null }, ['fish']).title).toBe('Allergens unknown.');
-    expect(allergenWarning(croissants, ['milk', 'eggs']).title).toBe('Contains eggs, milk, allergens you declared.');
+    expect(allergenWarning({ ...croissants, allergens: null }, ['fish']).title).toBe('Allergènes inconnus.');
+    expect(allergenWarning(croissants, ['milk', 'eggs']).title).toBe('Contient : œufs, lait, des allergènes que vous avez déclarés.');
   });
 });

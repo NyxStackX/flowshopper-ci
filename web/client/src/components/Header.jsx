@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCart } from '../state/cart.jsx';
 import { Icon } from '../visual.jsx';
+import { aisleName } from '../fr.js';
 
 export const AISLES = [
   'Bakery', 'Dairy & Eggs', 'Fruits & Vegetables', 'Meat & Fish', 'Frozen', 'Pantry',
@@ -21,9 +22,9 @@ export function Logo() {
 function AnnouncementBar() {
   return (
     <div className="announce">
-      <p><strong>Fresh arrivals all week</strong> on 896 island products</p>
-      <p className="announce__middle"><strong>Every suggestion says why</strong>, and you can hide it</p>
-      <p><strong>Your allergies first:</strong> declare them once in your account</p>
+      <p><strong>Arrivages toute la semaine</strong> sur 896 produits de l'île</p>
+      <p className="announce__middle"><strong>Chaque suggestion dit pourquoi</strong>, et vous pouvez la masquer</p>
+      <p><strong>Vos allergies d'abord :</strong> déclarez-les une fois dans votre compte</p>
     </div>
   );
 }
@@ -46,33 +47,33 @@ export default function Header() {
         <div className="header__inner">
           <Link to="/" className="logo"><Logo /><span>flowshopper</span></Link>
           <form role="search" className="search" onSubmit={onSearch}>
-            <label htmlFor="q" className="sr-only">Search products</label>
-            <input id="q" name="q" type="search" placeholder="I'm looking for..."
+            <label htmlFor="q" className="sr-only">Rechercher un produit</label>
+            <input id="q" name="q" type="search" placeholder="Je cherche un produit..."
               defaultValue={params.get('q') || ''} key={params.get('q') || ''} />
-            <button type="submit" className="search__button" aria-label="Search">
+            <button type="submit" className="search__button" aria-label="Rechercher">
               <Icon name="MagnifyingGlass" size={20} weight="bold" />
             </button>
           </form>
-          <nav aria-label="Account" className="header__nav">
+          <nav aria-label="Compte" className="header__nav">
             <NavLink to="/account" className="header__link">
-              <Icon name="User" size={22} /><span className="header__label">Account</span>
+              <Icon name="User" size={22} /><span className="header__label">Mon compte</span>
             </NavLink>
             <NavLink to="/cart" className="header__link cart-link">
               <span className="cart-link__icon">
                 <Icon name="Basket" size={24} />
               </span>
-              <span className="header__label">Cart</span>
+              <span className="header__label">Panier</span>
               <span className="cart-link__count">{count}</span>
-              <span className="sr-only"> {count === 1 ? 'item' : 'items'}</span>
+              <span className="sr-only"> {count > 1 ? 'articles' : 'article'}</span>
             </NavLink>
           </nav>
         </div>
       </div>
-      <nav aria-label="Aisles" className="aisle-nav">
+      <nav aria-label="Rayons" className="aisle-nav">
         <div className="aisle-nav__inner">
-          <NavLink to="/aisles" end className="aisle-nav__link">All products</NavLink>
+          <NavLink to="/aisles" end className="aisle-nav__link">Tous les produits</NavLink>
           {AISLES.map((aisle) => (
-            <NavLink key={aisle} to={`/aisles/${encodeURIComponent(aisle)}`} className="aisle-nav__link">{aisle}</NavLink>
+            <NavLink key={aisle} to={`/aisles/${encodeURIComponent(aisle)}`} className="aisle-nav__link">{aisleName(aisle)}</NavLink>
           ))}
         </div>
       </nav>

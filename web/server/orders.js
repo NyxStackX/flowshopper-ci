@@ -30,7 +30,7 @@ export function createOrders({ byId, store, hub, reco }) {
   // Validates the cart and creates an order waiting for payment.
   function create({ villagerId, items, personalization = false, simulated = false }) {
     if (!VILLAGER_ID.test(villagerId || '')) throw new OrderError(400, 'invalid_parameter', 'villager_id: unknown format.');
-    if (!Array.isArray(items) || !items.length) throw new OrderError(400, 'invalid_parameter', 'items: the cart is empty.');
+    if (!Array.isArray(items) || !items.length) throw new OrderError(400, 'invalid_parameter', 'items: le panier est vide.');
     if (items.length > MAX_LINES) throw new OrderError(400, 'invalid_parameter', `items: at most ${MAX_LINES} lines.`);
 
     const lines = items.map(({ product_id: productId, quantity }) => {
@@ -40,7 +40,7 @@ export function createOrders({ byId, store, hub, reco }) {
         throw new OrderError(400, 'invalid_parameter', `quantity of ${productId}: a whole number from 1 to ${MAX_QUANTITY}.`);
       }
       if (product.stock < quantity) {
-        throw new OrderError(409, 'out_of_stock', `Only ${product.stock} left of ${product.name}.`);
+        throw new OrderError(409, 'out_of_stock', `Plus que ${product.stock} en stock pour ${product.name}.`);
       }
       return { product_id: product.id, name: product.name, price_bells: product.price_bells, quantity };
     });

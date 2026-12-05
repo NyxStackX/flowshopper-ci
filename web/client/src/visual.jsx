@@ -87,13 +87,10 @@ export function AisleArt({ aisle }) {
 
 // The ribbon in the corner of a card, from the product's labels.
 export function ribbonFor(product) {
-  if (!product.in_stock) return 'Sold out';
-  if (product.labels?.includes('organic')) return 'Organic';
-  if (product.labels?.includes('vegan')) return 'Vegan';
+  if (!product.in_stock) return 'Épuisé';
+  if (product.labels?.includes('organic')) return 'Bio';
+  if (product.labels?.includes('vegan')) return 'Végan';
   return null;
 }
 
-export const LABEL_NAMES = {
-  gluten_free: 'Gluten-free', vegan: 'Vegan', organic: 'Organic', vegetarian: 'Vegetarian',
-  ecolabel: 'Ecolabel', fragrance_free: 'Fragrance-free', lactose_free: 'Lactose-free', sugar_free: 'Sugar-free',
-};
+export { LABEL_NAMES } from './fr.js';

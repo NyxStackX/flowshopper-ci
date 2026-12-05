@@ -5,6 +5,7 @@ import { shortName } from '../ProductCard.jsx';
 import { useCart } from '../state/cart.jsx';
 import { useVillager } from '../state/villager.jsx';
 import { Icon, ProductArt } from '../visual.jsx';
+import { bells, items } from '../fr.js';
 
 export default function Cart() {
   const { lines, count, total, setQuantity, remove } = useCart();
@@ -28,20 +29,20 @@ export default function Cart() {
       if (answer.checkout_url.startsWith('/')) navigate(answer.checkout_url);
       else window.location.assign(answer.checkout_url);
     } catch (cause) {
-      setError(`Payment could not start: ${cause.message}`);
+      setError(`Le paiement n'a pas pu démarrer : ${cause.message}`);
       setPaying(false);
     }
   }
 
   return (
     <div className="container page stack cart">
-      <h1 className="title">Your cart</h1>
+      <h1 className="title">Votre panier</h1>
       {state?.notice && <p role="status" className="notice">{state.notice}</p>}
 
       {lines.length === 0 ? (
         <div className="empty">
           <span className="aisle-art art--peach" aria-hidden="true"><Icon name="Basket" size={38} weight="duotone" className="art__icon" /></span>
-          <p>Your cart is empty. <Link to="/aisles">Browse the aisles</Link> or <Link to="/">see your suggestions</Link>.</p>
+          <p>Votre panier est vide. <Link to="/aisles">Parcourez les rayons</Link> ou <Link to="/">voyez vos suggestions</Link>.</p>
         </div>
       ) : (
         <div className="cart__layout">
@@ -53,27 +54,27 @@ export default function Cart() {
                   <p className="card__brand">{product.brand}</p>
                   <Link to={`/products/${product.id}`} className="cart__name">{shortName(product)}</Link>
                 </div>
-                <div className="stepper" role="group" aria-label={`Quantity of ${product.name}`}>
+                <div className="stepper" role="group" aria-label={`Quantité de ${product.name}`}>
                   <button type="button" onClick={() => setQuantity(product.id, quantity - 1)}
-                    aria-label={`One less ${product.name}`}>-</button>
+                    aria-label={`Un de moins : ${product.name}`}>-</button>
                   <span aria-live="polite">{quantity}</span>
                   <button type="button" onClick={() => setQuantity(product.id, quantity + 1)}
-                    aria-label={`One more ${product.name}`}>+</button>
+                    aria-label={`Un de plus : ${product.name}`}>+</button>
                 </div>
-                <span className="cart__price">{quantity * product.price_bells} bells</span>
+                <span className="cart__price">{bells(quantity * product.price_bells)}</span>
                 <button type="button" className="link-button" onClick={() => remove(product.id)}
-                  aria-label={`Remove ${product.name}`}>Remove</button>
+                  aria-label={`Retirer ${product.name}`}>Retirer</button>
               </li>
             ))}
           </ul>
-          <aside aria-label="Summary" className="cart__summary">
-            <p className="row-between"><span>{count} {count === 1 ? 'item' : 'items'}</span><span>{total} bells</span></p>
-            <p className="row-between cart__total"><span>Total</span><span>{total} bells</span></p>
+          <aside aria-label="Récapitulatif" className="cart__summary">
+            <p className="row-between"><span>{items(count)}</span><span>{bells(total)}</span></p>
+            <p className="row-between cart__total"><span>Total</span><span>{bells(total)}</span></p>
             <button type="button" className="button button--dark button--large button--block" onClick={pay} disabled={paying}>
-              {paying ? 'Opening the payment page...' : `Pay ${total} bells`}
+              {paying ? 'Ouverture de la page de paiement...' : `Payer ${bells(total)}`}
             </button>
             {error && <p role="alert" className="alert">{error}</p>}
-            <p className="muted small">Secure payment by Stripe, in test mode: no real money is taken.</p>
+            <p className="muted small">Paiement sécurisé par Stripe, en mode test : aucun argent réel n'est prélevé.</p>
           </aside>
         </div>
       )}

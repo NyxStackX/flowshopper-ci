@@ -11,22 +11,22 @@ async function expectNoAxeViolation(page) {
 test.describe('first visit, preferences and my data', () => {
   test('a new villager declares an allergy, then sees it on a product', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Set up my store' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Set up your store' })).toBeVisible();
-    await page.getByRole('checkbox', { name: /Milk/ }).check();
-    await page.getByRole('checkbox', { name: /Bakery/ }).check();
-    await page.getByRole('button', { name: 'Start shopping' }).click();
-    await expect(page.getByText('Your store is ready.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Set up my store' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Régler ma boutique' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Réglez votre boutique' })).toBeVisible();
+    await page.getByRole('checkbox', { name: /Lait/ }).check();
+    await page.getByRole('checkbox', { name: /Boulangerie/ }).check();
+    await page.getByRole('button', { name: 'Commencer mes courses' }).click();
+    await expect(page.getByText('Votre boutique est prête.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Régler ma boutique' })).toHaveCount(0);
 
     await page.goto('/products/FS-0016');
-    await expect(page.getByRole('alert')).toContainText('Contains milk');
+    await expect(page.getByRole('alert')).toContainText('Contient : lait');
   });
 
   test('larger text and buttons apply to the whole store', async ({ page }) => {
     await page.goto('/account');
-    await page.getByRole('switch', { name: /Larger text/ }).check();
-    await page.getByRole('switch', { name: /Larger buttons/ }).check();
+    await page.getByRole('switch', { name: /Texte plus grand/ }).check();
+    await page.getByRole('switch', { name: /Boutons plus grands/ }).check();
     await expect(page.locator('html')).toHaveClass(/large-text/);
     await expect(page.locator('html')).toHaveClass(/large-buttons/);
     await page.goto('/aisles');
@@ -35,18 +35,18 @@ test.describe('first visit, preferences and my data', () => {
 
   test('a villager erases their data after a confirmation', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('combobox', { name: 'Demo sign-in' }).selectOption('V-0005');
+    await page.getByRole('combobox', { name: 'Connexion de démo' }).selectOption('V-0005');
     await page.goto('/account');
-    await page.getByRole('checkbox', { name: /Sesame/ }).check();
-    await page.getByRole('button', { name: 'Save my preferences' }).click();
-    await expect(page.getByText('Preferences saved.')).toBeVisible();
+    await page.getByRole('checkbox', { name: /Sésame/ }).check();
+    await page.getByRole('button', { name: 'Enregistrer mes préférences' }).click();
+    await expect(page.getByText('Préférences enregistrées.')).toBeVisible();
 
-    await page.getByRole('main').getByRole('link', { name: /My data/ }).click();
-    await expect(page.getByText('Sesame')).toBeVisible();
-    await page.getByRole('button', { name: 'Erase my data' }).click();
-    await page.getByRole('button', { name: 'Yes, erase everything' }).click();
-    await expect(page.getByText(/Your data is erased/)).toBeVisible();
-    await expect(page.getByText('Sesame')).toHaveCount(0);
+    await page.getByRole('main').getByRole('link', { name: /Mes données/ }).click();
+    await expect(page.getByText('Sésame')).toBeVisible();
+    await page.getByRole('button', { name: 'Effacer mes données' }).click();
+    await page.getByRole('button', { name: 'Oui, tout effacer' }).click();
+    await expect(page.getByText(/Vos données sont effacées/)).toBeVisible();
+    await expect(page.getByText('Sésame')).toHaveCount(0);
   });
 
   for (const path of ['/welcome', '/account', '/account/data']) {

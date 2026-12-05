@@ -63,7 +63,7 @@ export default function Suggestions({ feature, title, subtitle, params, limit = 
           <Heading id={`${feature}-title`} className="showcase__title">{title}</Heading>
           {subtitle && <p className="showcase__subtitle">{subtitle}</p>}
           <Link to="/aisles" className="button button--dark">
-            <Icon name="Storefront" size={20} />Browse the store
+            <Icon name="Storefront" size={20} />Voir la boutique
           </Link>
         </div>
         <div className="showcase__cards">

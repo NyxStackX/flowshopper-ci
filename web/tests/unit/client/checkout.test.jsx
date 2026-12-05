@@ -56,13 +56,13 @@ describe('paying', () => {
       return respond(200, url.startsWith('/api/orders/') ? pending : { items: [] });
     });
     renderInStore(<App />, { route: '/cart' });
-    fireEvent.click(screen.getByRole('button', { name: 'Pay 346 bells' }));
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Test payment' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Payer 346 clochettes' }));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Paiement test' })).toBeTruthy());
     const order = fetchMock.mock.calls.find(([url]) => url === '/api/orders');
     expect(JSON.parse(order[1].body)).toEqual({ villager_id: 'V-0003', items: [{ product_id: 'FS-0001', quantity: 2 }], personalization: false });
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Pay 346 bells (test)' })).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: 'Simulate a declined card' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Payer 346 clochettes (test)' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Simuler une carte refusée' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([url, options]) => url.includes('/simulated/') && options.body.includes('failed'))).toBe(true));
   });
 
@@ -70,7 +70,7 @@ describe('paying', () => {
     window.localStorage.setItem('fs.cart.V-0003', JSON.stringify([{ product: baguette, quantity: 1 }]));
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(409, { error: { code: 'out_of_stock', message: 'Only 0 left of Baguette.' } }));
     renderInStore(<App />, { route: '/cart' });
-    fireEvent.click(screen.getByRole('button', { name: 'Pay 173 bells' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Payer 173 clochettes' }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Only 0 left of Baguette.'));
   });
 });
@@ -82,12 +82,12 @@ describe('order page', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => respond(200, { ...pending, status }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     renderInStore(<App />, { route: '/orders/O-test-1' });
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Waiting for the payment confirmation' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'En attente de la confirmation du paiement' })).toBeTruthy());
     expect(SilentSocket.opened).toBeGreaterThan(0);
 
     status = 'paid';
     await vi.advanceTimersByTimeAsync(4500);
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Order confirmed' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Commande confirmée' })).toBeTruthy());
     expect(JSON.parse(window.localStorage.getItem('fs.cart.V-0003'))).toEqual([]);
     vi.useRealTimers();
   });
@@ -96,7 +96,7 @@ describe('order page', () => {
     window.localStorage.setItem('fs.cart.V-0003', JSON.stringify([{ product: baguette, quantity: 2 }]));
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(200, pending));
     renderInStore(<App />, { route: '/orders/O-test-1?checkout=cancelled' });
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Payment cancelled' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Paiement annulé' })).toBeTruthy());
     expect(JSON.parse(window.localStorage.getItem('fs.cart.V-0003'))).toHaveLength(1);
   });
 });
@@ -105,24 +105,24 @@ describe('back-office', () => {
   it('shows the four views from the summary, with or without simulated traffic', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(200, summary));
     renderInStore(<App />, { route: '/backoffice' });
-    await waitFor(() => expect(screen.getAllByText('900 bells').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText('900 clochettes').length).toBeGreaterThan(0));
     expect(screen.getByText('O-1')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('switch', { name: /Include simulated traffic/ }));
+    fireEvent.click(screen.getByRole('switch', { name: /Inclure le trafic simulé/ }));
     await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith('/api/backoffice/summary?simulated=exclude', undefined));
 
-    fireEvent.click(screen.getByRole('link', { name: /Villager data/ }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Villager data' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: /Data flow/ }));
-    expect(screen.getByText('Answering')).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: /Recommendations and usage/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Données villageois/ }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Données villageois' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: /Flux de données/ }));
+    expect(screen.getByText('Répond')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: /Recommandations et usage/ }));
     expect(screen.getAllByText('50 %').length).toBeGreaterThan(0);
   });
 
   it('says when the figures cannot be loaded', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(500, null));
     renderInStore(<App />, { route: '/backoffice' });
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('could not be loaded'));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain("n'ont pas pu être chargés"));
   });
 });
 

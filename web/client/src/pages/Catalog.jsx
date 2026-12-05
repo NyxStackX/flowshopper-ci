@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { fetchProducts } from '../api.js';
 import ProductCard from '../ProductCard.jsx';
 import { AisleArt } from '../visual.jsx';
+import { aisleName, products } from '../fr.js';
 
 // /aisles lists every product; /aisles/:aisle one aisle.
 export default function Catalog() {
@@ -23,13 +24,13 @@ export default function Catalog() {
       <div className="page-head">
         {aisle && <AisleArt aisle={aisle} />}
         <div>
-          <h1 className="title">{aisle || 'All products'}</h1>
-          {state.status === 'ready' && <p className="count" role="status">{state.items.length} products</p>}
+          <h1 className="title">{aisle ? aisleName(aisle) : 'Tous les produits'}</h1>
+          {state.status === 'ready' && <p className="count" role="status">{products(state.items.length)}</p>}
         </div>
       </div>
-      {state.status === 'loading' && <p role="status">Loading the catalog...</p>}
+      {state.status === 'loading' && <p role="status">Chargement du catalogue...</p>}
       {state.status === 'error' && (
-        <p role="alert" className="alert">The catalog could not be loaded. {state.error}</p>
+        <p role="alert" className="alert">Le catalogue n'a pas pu être chargé. {state.error}</p>
       )}
       {state.status === 'ready' && (
         <>

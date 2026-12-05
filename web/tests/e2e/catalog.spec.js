@@ -12,23 +12,23 @@ async function axeViolations(page) {
 test.describe('shopping without suggestions', () => {
   test('lists every product and one aisle', async ({ page }) => {
     await page.goto('/aisles');
-    await expect(page.getByText('896 products')).toBeVisible();
-    await page.getByRole('navigation', { name: 'Aisles' }).getByRole('link', { name: 'Frozen', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Frozen' })).toBeVisible();
-    await expect(page.getByText('44 products')).toBeVisible();
+    await expect(page.getByText('896 produits')).toBeVisible();
+    await page.getByRole('navigation', { name: 'Rayons' }).getByRole('link', { name: 'Surgelés', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Surgelés' })).toBeVisible();
+    await expect(page.getByText('44 produits')).toBeVisible();
   });
 
   test('searches, opens a product and fills the cart', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('searchbox', { name: 'Search products' }).fill('croissants');
-    await page.getByRole('searchbox', { name: 'Search products' }).press('Enter');
-    await expect(page.getByRole('heading', { level: 1, name: 'Results for "croissants"' })).toBeVisible();
+    await page.getByRole('searchbox', { name: 'Rechercher un produit' }).fill('croissants');
+    await page.getByRole('searchbox', { name: 'Rechercher un produit' }).press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: 'Résultats pour « croissants »' })).toBeVisible();
     await page.getByRole('link', { name: 'Croissants pack of 4' }).first().click();
     await expect(page.getByRole('heading', { level: 1, name: 'Croissants pack of 4' })).toBeVisible();
-    await page.getByRole('button', { name: 'Add to cart' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'added to your cart' })).toBeVisible();
-    await page.getByRole('link', { name: /^Cart 1/ }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Your cart' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ajouter au panier' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'au panier' })).toBeVisible();
+    await page.getByRole('link', { name: /^Panier 1/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Votre panier' })).toBeVisible();
     await expect(page.locator('.cart__line')).toHaveCount(1);
   });
 

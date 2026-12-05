@@ -5,20 +5,21 @@ import Suggestions from '../components/Suggestions.jsx';
 import { shortName } from '../ProductCard.jsx';
 import { useCart } from '../state/cart.jsx';
 import { useVillager } from '../state/villager.jsx';
-import { LABEL_NAMES, ProductArt, ribbonFor } from '../visual.jsx';
+import { ProductArt, ribbonFor } from '../visual.jsx';
+import { aisleName, allergenName, basisName, bells, DIET_NAMES, labelName } from '../fr.js';
 import { trackRecommendation } from '../events.js';
 
 // Why this product may not suit the villager, from what they declared only.
 export function allergenWarning(product, declared) {
   if (!declared.length) return null;
   if (product.allergens === null) {
-    return { title: 'Allergens unknown.', text: 'This product does not list its allergens, and you declared allergies.' };
+    return { title: 'Allergènes inconnus.', text: "Ce produit n'indique pas ses allergènes, et vous avez déclaré des allergies." };
   }
   const found = product.allergens.filter((allergen) => declared.includes(allergen));
   if (!found.length) return null;
   return {
-    title: `Contains ${found.join(', ')}, ${found.length > 1 ? 'allergens' : 'an allergen'} you declared.`,
-    text: 'You can still add it, or choose a replacement below.',
+    title: `Contient : ${found.map((code) => allergenName(code).toLowerCase()).join(', ')}, ${found.length > 1 ? 'des allergènes que vous avez déclarés' : 'un allergène que vous avez déclaré'}.`,
+    text: 'Vous pouvez quand même l\'ajouter, ou choisir un remplacement plus bas.',
   };
 }
 
@@ -27,7 +28,7 @@ export function allergenWarning(product, declared) {
 export function dietNote(product, diets) {
   const missing = diets.filter((diet) => !product.labels.includes(diet));
   if (!missing.length) return null;
-  return `Not labelled ${missing.map((diet) => LABEL_NAMES[diet] || diet).join(', ').toLowerCase()}, a diet you declared.`;
+  return `Pas d'étiquette ${missing.map((diet) => DIET_NAMES[diet] || diet).join(', ').toLowerCase()}, un régime que vous avez déclaré.`;
 }
 
 export default function Product() {
@@ -48,9 +49,9 @@ export default function Product() {
     return () => { alive = false; };
   }, [id]);
 
-  if (state.status === 'loading') return <p role="status">Loading the product...</p>;
+  if (state.status === 'loading') return <p role="status">Chargement du produit...</p>;
   if (state.status === 'error') {
-    return <p role="alert" className="alert">{state.error} <Link to="/aisles">Back to the aisles</Link></p>;
+    return <p role="alert" className="alert">{state.error} <Link to="/aisles">Retour aux rayons</Link></p>;
   }
 
   const { product } = state;
@@ -60,9 +61,9 @@ export default function Product() {
 
   return (
     <div className="container page stack">
-      <nav aria-label="Breadcrumb" className="breadcrumb">
-        <Link to="/">Home</Link> <span aria-hidden="true">/</span>{' '}
-        <Link to={`/aisles/${encodeURIComponent(product.subcategory)}`}>{product.subcategory}</Link>
+      <nav aria-label="Fil d'Ariane" className="breadcrumb">
+        <Link to="/">Accueil</Link> <span aria-hidden="true">/</span>{' '}
+        <Link to={`/aisles/${encodeURIComponent(product.subcategory)}`}>{aisleName(product.subcategory)}</Link>
       </nav>
 
       <div className="product">
@@ -77,11 +78,11 @@ export default function Product() {
           </div>
           {product.labels.length > 0 && (
             <ul className="tags" aria-label="Labels">
-              {product.labels.map((label) => <li key={label} className="tag">{LABEL_NAMES[label] || label}</li>)}
+              {product.labels.map((label) => <li key={label} className="tag">{labelName(label)}</li>)}
             </ul>
           )}
           <p className="product__price">
-            {product.price_bells} bells <span className="muted">{product.unit_price_bells} bells {product.unit_price_basis}</span>
+            {bells(product.price_bells)} <span className="muted">{bells(product.unit_price_bells)} {basisName(product.unit_price_basis)}</span>
           </p>
           {warning && (
             <div role="alert" className="alert">
@@ -91,39 +92,39 @@ export default function Product() {
           {note && <p className="notice notice--soft">{note}</p>}
           {product.description && <p>{product.description}</p>}
           <dl className="facts">
-            <dt>Allergens</dt>
-            <dd>{product.allergens === null ? 'Not listed' : product.allergens.join(', ') || 'None'}</dd>
+            <dt>Allergènes</dt>
+            <dd>{product.allergens === null ? 'Non indiqués' : product.allergens.map(allergenName).join(', ') || 'Aucun'}</dd>
             <dt>Labels</dt>
-            <dd>{product.labels.length ? product.labels.map((label) => LABEL_NAMES[label] || label).join(', ') : 'None'}</dd>
+            <dd>{product.labels.length ? product.labels.map(labelName).join(', ') : 'Aucun'}</dd>
             {product.nutriscore && <><dt>Nutri-Score</dt><dd>{product.nutriscore}</dd></>}
-            <dt>Availability</dt>
-            <dd>{product.in_stock ? `In stock, ${product.stock} left` : 'Out of stock'}</dd>
+            <dt>Disponibilité</dt>
+            <dd>{product.in_stock ? `En stock, ${product.stock} restants` : 'Rupture de stock'}</dd>
           </dl>
           {product.in_stock ? (
             <div className="row">
-              <label htmlFor="qty" className="sr-only">Quantity</label>
+              <label htmlFor="qty" className="sr-only">Quantité</label>
               <input id="qty" type="number" min="1" max="99" value={quantity} className="qty"
                 onChange={(event) => setQuantity(Math.max(1, Number(event.target.value) || 1))} />
               <button type="button" className="button button--dark button--large"
                 onClick={() => {
                   cart.add(product, quantity);
-                  setAdded(`${quantity} added to your cart.`);
+                  setAdded(`${quantity} ajouté${quantity > 1 ? 's' : ''} au panier.`);
                   trackRecommendation(profile, villagerId, 'added_to_cart', { productId: product.id }, { urgent: true });
                 }}>
-                Add to cart
+                Ajouter au panier
               </button>
             </div>
           ) : (
-            <p className="card__out">Out of stock</p>
+            <p className="card__out">Rupture de stock</p>
           )}
-          {added && <p role="status" className="notice">{added} <Link to="/cart">See the cart</Link></p>}
+          {added && <p role="status" className="notice">{added} <Link to="/cart">Voir le panier</Link></p>}
         </div>
       </div>
 
       <Suggestions
         feature="similar"
-        title={needsReplacement ? 'Replace with' : 'Similar products'}
-        subtitle={needsReplacement ? 'Close products that suit what you declared' : undefined}
+        title={needsReplacement ? 'Remplacer par' : 'Produits similaires'}
+        subtitle={needsReplacement ? 'Des produits proches qui respectent ce que vous avez déclaré' : undefined}
         params={{ user_id: villagerId, product_id: product.id, k: 3 }}
         limit={3}
       />

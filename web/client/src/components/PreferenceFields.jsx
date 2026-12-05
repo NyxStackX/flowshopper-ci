@@ -2,14 +2,9 @@
 // Used on the first visit and on the account page. Values follow CONTRACT.md, section 6.
 import { AISLES } from './Header.jsx';
 import { AisleArt, Icon } from '../visual.jsx';
+import { ALLERGEN_NAMES, DIET_NAMES, aisleName } from '../fr.js';
 
-export const ALLERGEN_NAMES = {
-  celery: 'Celery', crustaceans: 'Crustaceans', eggs: 'Eggs', fish: 'Fish', gluten: 'Gluten',
-  milk: 'Milk', molluscs: 'Molluscs', mustard: 'Mustard', nuts: 'Tree nuts', peanuts: 'Peanuts',
-  sesame: 'Sesame', soy: 'Soy', sulphites: 'Sulphites',
-};
-
-export const DIET_NAMES = { vegetarian: 'Vegetarian', vegan: 'Vegan', gluten_free: 'Gluten-free' };
+export { ALLERGEN_NAMES, DIET_NAMES } from '../fr.js';
 
 function toggle(list, value, on) {
   return on ? [...new Set([...list, value])] : list.filter((item) => item !== value);
@@ -38,20 +33,20 @@ function ChipGroup({ legend, hint, options, selected, onChange }) {
 
 export function AllergenFields({ value, onChange }) {
   return (
-    <ChipGroup legend="Allergens to avoid" options={ALLERGEN_NAMES} selected={value} onChange={onChange}
-      hint="Products that contain them are flagged and never suggested to you. Products with unknown allergens are flagged too." />
+    <ChipGroup legend="Allergènes à éviter" options={ALLERGEN_NAMES} selected={value} onChange={onChange}
+      hint="Les produits qui en contiennent sont signalés et jamais suggérés. Les produits aux allergènes inconnus sont signalés aussi." />
   );
 }
 
 export function DietFields({ value, onChange }) {
-  return <ChipGroup legend="Your diet" options={DIET_NAMES} selected={value} onChange={onChange} />;
+  return <ChipGroup legend="Votre régime" options={DIET_NAMES} selected={value} onChange={onChange} />;
 }
 
 export function AisleFields({ value, onChange }) {
   return (
     <fieldset className="choice-group">
-      <legend className="choice-group__legend">Your favourite aisles</legend>
-      <p className="muted small">They come first on the home page.</p>
+      <legend className="choice-group__legend">Vos rayons préférés</legend>
+      <p className="muted small">Ils passent en premier sur la page d'accueil.</p>
       <div className="aisle-choices">
         {AISLES.map((aisle) => {
           const on = value.includes(aisle);
@@ -59,7 +54,7 @@ export function AisleFields({ value, onChange }) {
             <label key={aisle} className={`aisle-choice${on ? ' aisle-choice--on' : ''}`}>
               <input type="checkbox" checked={on} onChange={(event) => onChange(toggle(value, aisle, event.target.checked))} />
               <AisleArt aisle={aisle} />
-              <span>{aisle}</span>
+              <span>{aisleName(aisle)}</span>
             </label>
           );
         })}
@@ -69,15 +64,15 @@ export function AisleFields({ value, onChange }) {
 }
 
 const DISPLAY_OPTIONS = [
-  ['largeText', 'Larger text', 'Every text on the store is bigger.'],
-  ['largeButtons', 'Larger buttons', 'Buttons and fields are easier to tap.'],
-  ['fewerSuggestions', 'Fewer suggestions', 'Three products per row of suggestions instead of six.'],
+  ['largeText', 'Texte plus grand', 'Tous les textes de la boutique sont plus grands.'],
+  ['largeButtons', 'Boutons plus grands', 'Les boutons et les champs sont plus faciles à toucher.'],
+  ['fewerSuggestions', 'Moins de suggestions', 'Trois produits par rangée de suggestions au lieu de six.'],
 ];
 
 export function DisplayFields({ value, onChange }) {
   return (
     <fieldset className="panel">
-      <legend className="panel__legend">Display</legend>
+      <legend className="panel__legend">Affichage</legend>
       {DISPLAY_OPTIONS.map(([name, title, text]) => (
         <label key={name} className="switch-row">
           <span><strong>{title}</strong><span className="muted small block">{text}</span></span>
@@ -91,20 +86,20 @@ export function DisplayFields({ value, onChange }) {
 export function ConsentFields({ value, onChange }) {
   return (
     <fieldset className="panel">
-      <legend className="panel__legend">Your consent</legend>
-      <p className="muted small">Two separate choices, off until you turn them on. Your orders work either way.</p>
+      <legend className="panel__legend">Vos consentements</legend>
+      <p className="muted small">Deux choix séparés, éteints tant que vous ne les activez pas. Vos commandes fonctionnent dans tous les cas.</p>
       <label className="switch-row">
         <span>
-          <strong>Personal suggestions</strong>
-          <span className="muted small block">Use my orders and clicks to suggest products. Without it, I still see the island's popular products.</span>
+          <strong>Suggestions personnelles</strong>
+          <span className="muted small block">Utiliser mes commandes et mes clics pour me suggérer des produits. Sans cela, je vois quand même les produits populaires de l'île.</span>
         </span>
         <input type="checkbox" role="switch" checked={value.personalization}
           onChange={(event) => onChange('personalization', event.target.checked)} />
       </label>
       <label className="switch-row">
         <span>
-          <strong>Help improve the store</strong>
-          <span className="muted small block">Count which features I use. Nothing about what I buy.</span>
+          <strong>Aider à améliorer la boutique</strong>
+          <span className="muted small block">Compter les pages et fonctions que j'utilise. Rien sur ce que j'achète.</span>
         </span>
         <input type="checkbox" role="switch" checked={value.analytics}
           onChange={(event) => onChange('analytics', event.target.checked)} />

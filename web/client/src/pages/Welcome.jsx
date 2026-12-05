@@ -23,8 +23,8 @@ export default function Welcome() {
     navigate('/', {
       state: {
         notice: answer.synced
-          ? 'Your store is ready.'
-          : 'Your store is ready. Your preferences are saved on this device, and will reach the suggestions once they are back.',
+          ? 'Votre boutique est prête.'
+          : 'Votre boutique est prête. Vos préférences sont enregistrées sur cet appareil, et rejoindront les suggestions dès leur retour.',
       },
     });
   }
@@ -36,30 +36,30 @@ export default function Welcome() {
   return (
     <div className="container page stack narrow">
       <div className="stack-sm">
-        <p className="pill">First visit</p>
-        <h1 className="title">Set up your store</h1>
-        <p className="lead">One minute, and only what you want to tell us. You can change everything later in your account.</p>
+        <p className="pill">Première visite</p>
+        <h1 className="title">Réglez votre boutique</h1>
+        <p className="lead">Une minute, et seulement ce que vous voulez nous dire. Vous pourrez tout changer plus tard dans votre compte.</p>
       </div>
-      <form className="stack" onSubmit={finish} aria-label="Set up your store">
+      <form className="stack" onSubmit={finish} aria-label="Réglez votre boutique">
         <section className="step" aria-labelledby="step-1">
-          <h2 id="step-1" className="step__title"><span className="step__number">1</span>What should we avoid?</h2>
+          <h2 id="step-1" className="step__title"><span className="step__number">1</span>Que devons-nous éviter ?</h2>
           <AllergenFields value={draft.allergens} onChange={(value) => change('allergens', value)} />
           <DietFields value={draft.diets} onChange={(value) => change('diets', value)} />
         </section>
         <section className="step" aria-labelledby="step-2">
-          <h2 id="step-2" className="step__title"><span className="step__number">2</span>What do you shop for most?</h2>
+          <h2 id="step-2" className="step__title"><span className="step__number">2</span>Qu'achetez-vous le plus ?</h2>
           <AisleFields value={draft.favoriteAisles} onChange={(value) => change('favoriteAisles', value)} />
         </section>
         <section className="step" aria-labelledby="step-3">
-          <h2 id="step-3" className="step__title"><span className="step__number">3</span>Your choices</h2>
+          <h2 id="step-3" className="step__title"><span className="step__number">3</span>Vos choix</h2>
           <ConsentFields value={draft.consents}
             onChange={(name, on) => change('consents', { ...draft.consents, [name]: on })} />
           <DisplayFields value={draft.display}
             onChange={(name, on) => change('display', { ...draft.display, [name]: on })} />
         </section>
         <div className="row">
-          <button type="submit" className="button button--dark button--large">Start shopping</button>
-          <Link to="/" className="button button--outline button--large" onClick={skip}>Skip for now</Link>
+          <button type="submit" className="button button--dark button--large">Commencer mes courses</button>
+          <Link to="/" className="button button--outline button--large" onClick={skip}>Plus tard</Link>
         </div>
       </form>
     </div>

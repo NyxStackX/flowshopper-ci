@@ -4,6 +4,7 @@ import { fetchProducts } from '../api.js';
 import { trackSite } from '../events.js';
 import { useVillager } from '../state/villager.jsx';
 import ProductCard from '../ProductCard.jsx';
+import { products } from '../fr.js';
 
 export default function Search() {
   const [params] = useSearchParams();
@@ -28,16 +29,16 @@ export default function Search() {
 
   return (
     <div className="container page stack">
-      <h1 className="title">{q ? `Results for "${q}"` : 'Search'}</h1>
-      {state.status === 'loading' && <p role="status">Searching...</p>}
-      {state.status === 'error' && <p role="alert" className="alert">The search failed. {state.error}</p>}
+      <h1 className="title">{q ? `Résultats pour « ${q} »` : 'Recherche'}</h1>
+      {state.status === 'loading' && <p role="status">Recherche en cours...</p>}
+      {state.status === 'error' && <p role="alert" className="alert">La recherche a échoué. {state.error}</p>}
       {state.status === 'ready' && q && (
         <p className="count" role="status">
-          {state.items.length} {state.items.length === 1 ? 'product' : 'products'}
+          {products(state.items.length)}
         </p>
       )}
       {state.status === 'ready' && q && state.items.length === 0 && (
-        <p>No product matches. Try another word, or <Link to="/aisles">browse the aisles</Link>.</p>
+        <p>Aucun produit ne correspond. Essayez un autre mot, ou <Link to="/aisles">parcourez les rayons</Link>.</p>
       )}
       <div className="grid">
         {state.items.map((product) => <ProductCard key={product.id} product={product} />)}

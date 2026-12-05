@@ -150,7 +150,7 @@ export function createApp({ catalog, clientDist, reco, store = createStore(), hu
       res.status(201).json({ order, checkout_url: checkout.url, provider: checkout.provider });
     } catch (error) {
       orders.markFailed(order.id, 'checkout_unavailable');
-      sendError(res, 502, 'payment_unavailable', `The payment page could not be opened: ${error.message}`);
+      sendError(res, 502, 'payment_unavailable', `La page de paiement n'a pas pu s'ouvrir : ${error.message}`);
     }
   });
 

@@ -9,6 +9,14 @@ Newest first. One entry per decision, with this structure:
 4. **Impact**: on each team's work and on the planning.
 5. **Contract change**: none, or the new contract version.
 
+## 2026-12-05 - Store and back-office in French
+
+1. **Context**: the villagers of the island and the jury read French; the store and the back-office were in English.
+2. **Positions**: translate the code values (aisles, allergen codes, features) everywhere, or keep them in English in the API and translate only what is displayed.
+3. **Decision**: every text shown to a villager or to the shop is in French. The values exchanged with the recommendation system stay as in CONTRACT.md; `web/client/src/fr.js` turns aisles, allergens, labels, units and the reasons of the suggestions into French at display time. Prices are shown in "clochettes". Product names and descriptions come from the catalog and stay as they are. Decided by Lina.
+4. **Impact**: no change for the AI team. A new reason wording from the recommendation system appears in English until it is added to `fr.js`.
+5. **Contract change**: none.
+
 ## 2026-12-05 - Orders, payment, events and back-office
 
 1. **Context**: Paul could not do his part (payment, event collection, back-office, simulator); Lina took it over the day before the defense.

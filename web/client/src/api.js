@@ -3,7 +3,7 @@ async function getJson(url, options) {
   const response = await fetch(url, options);
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw new Error(body?.error?.message || `The store did not answer (HTTP ${response.status}).`);
+    throw new Error(body?.error?.message || `La boutique n'a pas répondu (HTTP ${response.status}).`);
   }
   return response.json();
 }

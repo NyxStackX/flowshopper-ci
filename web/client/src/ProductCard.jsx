@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { trackRecommendation } from './events.js';
 import { useCart } from './state/cart.jsx';
 import { useVillager } from './state/villager.jsx';
+import { basisName, bells, reasonFr } from './fr.js';
 import { Icon, LABEL_NAMES, ProductArt, ribbonFor } from './visual.jsx';
 
 export function shortName(product) {
@@ -32,7 +33,7 @@ export default function ProductCard({ product, reason, onDismiss, feature }) {
       {ribbon && <span className={`ribbon${product.in_stock ? '' : ' ribbon--out'}`}>{ribbon}</span>}
       {onDismiss && (
         <button type="button" className="card__dismiss" onClick={onDismiss}
-          aria-label={`Not now: hide ${product.name} from suggestions`}>
+          aria-label={`Pas maintenant : masquer ${product.name} des suggestions`}>
           <Icon name="X" size={18} weight="bold" />
         </button>
       )}
@@ -42,11 +43,11 @@ export default function ProductCard({ product, reason, onDismiss, feature }) {
         <h3 className="card__name">
           <Link to={`/products/${product.id}`} className="card__link" onClick={open}>{shortName(product)}</Link>
         </h3>
-        {reason && <p className="card__reason"><Icon name="Sparkle" size={14} weight="fill" />{reason}</p>}
+        {reason && <p className="card__reason"><Icon name="Sparkle" size={14} weight="fill" />{reasonFr(reason)}</p>}
       </div>
       <div className="card__price-row">
-        <span className="card__unit">{product.unit_price_bells} bells {product.unit_price_basis}</span>
-        <span className="card__price">{product.price_bells} bells</span>
+        <span className="card__unit">{bells(product.unit_price_bells)} {basisName(product.unit_price_basis)}</span>
+        <span className="card__price">{bells(product.price_bells)}</span>
       </div>
       <div className="card__footer">
         {tags.length > 0 ? (
@@ -56,11 +57,11 @@ export default function ProductCard({ product, reason, onDismiss, feature }) {
         ) : <span />}
         {product.in_stock ? (
           <button type="button" className="add-button" onClick={add}
-            aria-label={`Add ${product.name} to cart`}>
+            aria-label={`Ajouter ${product.name} au panier`}>
             <Icon name="Basket" size={20} weight="bold" />
           </button>
         ) : (
-          <span className="card__out">Out of stock</span>
+          <span className="card__out">Rupture de stock</span>
         )}
       </div>
     </article>

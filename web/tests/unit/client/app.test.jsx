@@ -25,31 +25,31 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('App', () => {
   it('lists every product, then one aisle', async () => {
     renderInStore(<App />, { route: '/aisles' });
-    await waitFor(() => expect(screen.getByText('2 products')).toBeTruthy());
-    fireEvent.click(screen.getByRole('link', { name: 'Frozen' }));
-    await waitFor(() => expect(screen.getByText('1 products')).toBeTruthy());
-    expect(screen.getByRole('heading', { level: 1, name: 'Frozen' })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('2 produits')).toBeTruthy());
+    fireEvent.click(screen.getByRole('link', { name: 'Surgelés' }));
+    await waitFor(() => expect(screen.getByText('1 produit')).toBeTruthy());
+    expect(screen.getByRole('heading', { level: 1, name: 'Surgelés' })).toBeTruthy();
   });
 
   it('searches from the header', async () => {
     renderInStore(<App />, { route: '/' });
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search products' }), { target: { value: 'peas' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Rechercher un produit' }), { target: { value: 'peas' } });
     fireEvent.submit(screen.getByRole('search'));
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Results for "peas"' })).toBeTruthy());
-    expect(screen.getByText('1 product')).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Résultats pour « peas »' })).toBeTruthy());
+    expect(screen.getByText('1 produit')).toBeTruthy();
   });
 
   it('counts the items in the cart in the header', async () => {
     renderInStore(<App />, { route: '/aisles' });
-    await waitFor(() => expect(screen.getByText('2 products')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: 'Add Coral Bay Gourmet Baguette 1 piece to cart' }));
-    expect(screen.getByRole('link', { name: /Cart 1 item/ })).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('2 produits')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter Coral Bay Gourmet Baguette 1 piece au panier' }));
+    expect(screen.getByRole('link', { name: /Panier 1 article/ })).toBeTruthy();
   });
 
   it('keeps the two consents separate and off by default', () => {
     renderInStore(<App />, { route: '/account' });
-    const personal = screen.getByRole('switch', { name: /Personal suggestions/ });
-    const analytics = screen.getByRole('switch', { name: /Help improve the store/ });
+    const personal = screen.getByRole('switch', { name: /Suggestions personnelles/ });
+    const analytics = screen.getByRole('switch', { name: /Aider à améliorer la boutique/ });
     expect(personal.checked).toBe(false);
     expect(analytics.checked).toBe(false);
     fireEvent.click(personal);
@@ -60,13 +60,13 @@ describe('App', () => {
   it('switches the demo villager, each with their own cart', async () => {
     window.localStorage.setItem('fs.cart.V-0001', JSON.stringify([{ product: products[0], quantity: 3 }]));
     renderInStore(<App />, { route: '/cart' });
-    expect(screen.getByText(/Your cart is empty/)).toBeTruthy();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Demo sign-in' }), { target: { value: 'V-0001' } });
-    await waitFor(() => expect(screen.getByText('3 items')).toBeTruthy());
+    expect(screen.getByText(/Votre panier est vide/)).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Connexion de démo' }), { target: { value: 'V-0001' } });
+    await waitFor(() => expect(screen.getByText('3 articles')).toBeTruthy());
   });
 
   it('shows a page for unknown addresses', () => {
     renderInStore(<App />, { route: '/nowhere' });
-    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Page introuvable' })).toBeTruthy();
   });
 });
