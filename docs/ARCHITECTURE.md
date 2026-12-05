@@ -34,10 +34,6 @@ The full diagram will be completed as each part is built.
 
 Personal rows ("Don't forget", "Your usual products", "Redo my usual cart") are only requested once the villager gave the personalization consent. "Popular on the island" is always shown; the villager id is sent with it only so that the recommendation system can remove products with an allergen the villager declared (see DECISIONS.md).
 
-### Events
-
-When a villager hides a suggestion ("Not now"), and only if they gave the personalization consent, the store sends a `recommendation_dismissed` event (CONTRACT.md, section 4) to `POST /api/events` with `navigator.sendBeacon`, so it is delivered even if the page is closed right after. The web server answers `202` at once and forwards the batch to the recommendation API in the background. Batching, retries and the other events come with the collection step.
-
 ### Preferences, display and "My data"
 
 1. The villager declares allergens, diets and favourite aisles on the first visit (`/welcome`) or in the account (`/account`). They are kept on the device, per villager.
@@ -53,7 +49,7 @@ The cart sends product ids and quantities to `POST /api/orders`. The server chec
 
 ### Events
 
-The browser queues events and sends them in batches to `POST /api/events`, only with the matching consent. The server checks them, counts them for the back-office and forwards the ones for the recommendation system in the background, with retries. Details: `docs/INSTRUMENTATION.md`.
+When a villager sees, opens or hides a suggestion, or adds a product to the cart, the browser queues an event and sends the queue in batches to `POST /api/events`, only with the matching consent. The server checks them, counts them for the back-office and forwards the ones for the recommendation system in the background, with retries. Details: `docs/INSTRUMENTATION.md`.
 
 ### Real time
 
