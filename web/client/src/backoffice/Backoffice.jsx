@@ -6,7 +6,7 @@ import { fetchBackofficeSummary } from '../api.js';
 import { Logo } from '../components/Header.jsx';
 import { useLiveChannels } from '../live.js';
 import { Icon } from '../visual.jsx';
-import { aisleName, allergenName, bells, DIET_NAMES } from '../fr.js';
+import { aisleName, allergenName, price, DIET_NAMES } from '../fr.js';
 
 const STATUS_NAMES = { pending_payment: 'En attente', paid: 'Payée', payment_failed: 'Échouée' };
 const FEATURE_NAMES = {
@@ -39,7 +39,8 @@ function Tile({ label, value, hint }) {
 
 // Horizontal bars drawn in SVG, plus the same figures in a table for screen readers
 // and for anyone who prefers numbers.
-function BarChart({ title, rows, unit = '', empty = 'Rien pour le moment.' }) {
+function BarChart({ title, rows, unit = '', format, empty = 'Rien pour le moment.' }) {
+  const show = (value) => (format ? format(value) : `${value}${unit}`);
   const max = Math.max(1, ...rows.map((row) => row.value));
   const id = title.toLowerCase().normalize('NFD').replace(/[^a-z]+/g, '-');
   return (
@@ -48,12 +49,12 @@ function BarChart({ title, rows, unit = '', empty = 'Rien pour le moment.' }) {
       {rows.length === 0 ? <p className="muted">{empty}</p> : (
         <>
           <svg className="chart__svg" viewBox={`0 0 400 ${rows.length * 30}`} role="img"
-            aria-label={`${title}: ${rows.map((row) => `${row.label} ${row.value}${unit}`).join(', ')}`}>
+            aria-label={`${title} : ${rows.map((row) => `${row.label} ${show(row.value)}`).join(', ')}`}>
             {rows.map((row, index) => (
               <g key={row.label} transform={`translate(0 ${index * 30})`}>
                 <text x="0" y="19" className="chart__label">{row.label}</text>
                 <rect x="140" y="6" height="18" rx="5" width={Math.max(2, (row.value / max) * 200)} className="chart__bar" />
-                <text x={146 + (row.value / max) * 200} y="19" className="chart__value">{row.value}{unit}</text>
+                <text x={146 + (row.value / max) * 200} y="19" className="chart__value">{show(row.value)}</text>
               </g>
             ))}
           </svg>
@@ -61,7 +62,7 @@ function BarChart({ title, rows, unit = '', empty = 'Rien pour le moment.' }) {
             <summary>Voir les chiffres en tableau</summary>
             <table>
               <thead><tr><th scope="col">Élément</th><th scope="col">Valeur</th></tr></thead>
-              <tbody>{rows.map((row) => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.value}{unit}</td></tr>)}</tbody>
+              <tbody>{rows.map((row) => <tr key={row.label}><th scope="row">{row.label}</th><td>{show(row.value)}</td></tr>)}</tbody>
             </table>
           </details>
         </>
@@ -75,13 +76,13 @@ function SalesView({ data }) {
   return (
     <>
       <div className="tiles">
-        <Tile label="Chiffre d'affaires" value={bells(sales.revenue_bells)} />
+        <Tile label="Chiffre d'affaires" value={price(sales.revenue_bells)} />
         <Tile label="Commandes payées" value={sales.paid_orders} />
-        <Tile label="Panier moyen" value={bells(sales.average_basket_bells)} />
+        <Tile label="Panier moyen" value={price(sales.average_basket_bells)} />
         <Tile label="En attente ou échouées" value={`${sales.pending_orders} / ${sales.failed_orders}`} hint="paiements non aboutis" />
       </div>
       <div className="bo-grid">
-        <BarChart title="Chiffre d'affaires par heure, 12 dernières heures" unit=" clochettes"
+        <BarChart title="Chiffre d'affaires par heure, 12 dernières heures" format={price}
           rows={sales.hourly.filter((slot) => slot.revenue > 0).map((slot) => ({ label: slot.label, value: slot.revenue }))}
           empty="Aucune commande payée ces 12 dernières heures." />
         <BarChart title="Meilleures ventes" rows={sales.top_products.map((product) => ({ label: product.name.slice(0, 22), value: product.quantity }))} />
@@ -97,7 +98,7 @@ function SalesView({ data }) {
                   <tr key={order.id}>
                     <th scope="row">{order.id}{order.simulated && <span className="badge">Simulée</span>}</th>
                     <td>{order.villager}</td>
-                    <td>{bells(order.total_bells)}</td>
+                    <td>{price(order.total_bells)}</td>
                     <td><span className={`status status--${order.status}`}>{STATUS_NAMES[order.status] || order.status}</span></td>
                   </tr>
                 ))}
@@ -214,7 +215,7 @@ export default function Backoffice() {
   // Many events can arrive at once: the figures are fetched again at most twice a second.
   useLiveChannels(['backoffice'], (message) => {
     if (message.type === 'order.updated' && message.data.status === 'paid') {
-      setAnnouncement(`Nouvelle commande payée : ${bells(message.data.total_bells)}.`);
+      setAnnouncement(`Nouvelle commande payée : ${price(message.data.total_bells)}.`);
     }
     clearTimeout(pending.current);
     pending.current = setTimeout(load, 500);

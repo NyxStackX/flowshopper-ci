@@ -43,9 +43,12 @@ export const labelName = (code) => LABEL_NAMES[code] || code;
 const BASES = { 'per kg': 'le kg', 'per L': 'le litre', 'per piece': "l'unité" };
 export const basisName = (basis) => BASES[basis] || basis;
 
-// Prices are in bells, the island's money: "clochettes" in French.
-export function bells(amount) {
-  return `${amount.toLocaleString('fr-FR')} clochettes`;
+// The catalog gives prices in bells (price_bells). They are shown in euros, at the rate
+// used for Stripe in test mode: 1 bell = 1 euro cent, so 173 bells = 1,73 €.
+const EUROS = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function price(amountInBells) {
+  return `${EUROS.format(amountInBells / 100)}\u00a0€`;
 }
 
 export function items(count) {

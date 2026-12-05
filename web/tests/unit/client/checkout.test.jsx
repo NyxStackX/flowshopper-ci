@@ -56,12 +56,12 @@ describe('paying', () => {
       return respond(200, url.startsWith('/api/orders/') ? pending : { items: [] });
     });
     renderInStore(<App />, { route: '/cart' });
-    fireEvent.click(screen.getByRole('button', { name: 'Payer 346 clochettes' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Payer 3,46\s€$/ }));
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Paiement test' })).toBeTruthy());
     const order = fetchMock.mock.calls.find(([url]) => url === '/api/orders');
     expect(JSON.parse(order[1].body)).toEqual({ villager_id: 'V-0003', items: [{ product_id: 'FS-0001', quantity: 2 }], personalization: false });
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Payer 346 clochettes (test)' })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Payer 3,46\s€ \(test\)$/ })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Simuler une carte refusée' }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([url, options]) => url.includes('/simulated/') && options.body.includes('failed'))).toBe(true));
   });
@@ -70,7 +70,7 @@ describe('paying', () => {
     window.localStorage.setItem('fs.cart.V-0003', JSON.stringify([{ product: baguette, quantity: 1 }]));
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(409, { error: { code: 'out_of_stock', message: 'Only 0 left of Baguette.' } }));
     renderInStore(<App />, { route: '/cart' });
-    fireEvent.click(screen.getByRole('button', { name: 'Payer 173 clochettes' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Payer 1,73\s€$/ }));
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Only 0 left of Baguette.'));
   });
 });
@@ -105,7 +105,7 @@ describe('back-office', () => {
   it('shows the four views from the summary, with or without simulated traffic', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(200, summary));
     renderInStore(<App />, { route: '/backoffice' });
-    await waitFor(() => expect(screen.getAllByText('900 clochettes').length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText(/^9,00\s€$/).length).toBeGreaterThan(0));
     expect(screen.getByText('O-1')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('switch', { name: /Inclure le trafic simulé/ }));

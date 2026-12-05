@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { fetchOrder, payWithTestProvider } from '../api.js';
 import { Icon } from '../visual.jsx';
-import { bells } from '../fr.js';
+import { price } from '../fr.js';
 
 export default function TestPayment() {
   const { id } = useParams();
@@ -40,13 +40,13 @@ export default function TestPayment() {
         <section className="panel stack-sm" aria-labelledby="pay-title">
           <h2 id="pay-title" className="panel__title">Commande {order.id}</h2>
           <ul className="bullets">
-            {order.lines.map((line) => <li key={line.product_id}>{line.quantity} x {line.name}, {bells(line.quantity * line.price_bells)}</li>)}
+            {order.lines.map((line) => <li key={line.product_id}>{line.quantity} x {line.name}, {price(line.quantity * line.price_bells)}</li>)}
           </ul>
-          <p className="cart__total row-between"><span>Total</span><span>{bells(order.total_bells)}</span></p>
+          <p className="cart__total row-between"><span>Total</span><span>{price(order.total_bells)}</span></p>
           {order.status === 'pending_payment' ? (
             <div className="row">
               <button type="button" className="button button--dark button--large" onClick={() => finish('succeeded')} disabled={busy}>
-                Payer {bells(order.total_bells)} (test)
+                Payer {price(order.total_bells)} (test)
               </button>
               <button type="button" className="button button--outline button--large" onClick={() => finish('failed')} disabled={busy}>
                 Simuler une carte refusée

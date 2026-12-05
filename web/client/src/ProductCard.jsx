@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { trackRecommendation } from './events.js';
 import { useCart } from './state/cart.jsx';
 import { useVillager } from './state/villager.jsx';
-import { basisName, bells, reasonFr } from './fr.js';
+import { basisName, price, reasonFr } from './fr.js';
 import { Icon, LABEL_NAMES, ProductArt, ribbonFor } from './visual.jsx';
 
 export function shortName(product) {
@@ -46,8 +46,8 @@ export default function ProductCard({ product, reason, onDismiss, feature }) {
         {reason && <p className="card__reason"><Icon name="Sparkle" size={14} weight="fill" />{reasonFr(reason)}</p>}
       </div>
       <div className="card__price-row">
-        <span className="card__unit">{bells(product.unit_price_bells)} {basisName(product.unit_price_basis)}</span>
-        <span className="card__price">{bells(product.price_bells)}</span>
+        <span className="card__unit">{price(product.unit_price_bells)} {basisName(product.unit_price_basis)}</span>
+        <span className="card__price">{price(product.price_bells)}</span>
       </div>
       <div className="card__footer">
         {tags.length > 0 ? (

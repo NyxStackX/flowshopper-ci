@@ -6,7 +6,7 @@ import { shortName } from '../ProductCard.jsx';
 import { useCart } from '../state/cart.jsx';
 import { useVillager } from '../state/villager.jsx';
 import { ProductArt, ribbonFor } from '../visual.jsx';
-import { aisleName, allergenName, basisName, bells, DIET_NAMES, labelName } from '../fr.js';
+import { aisleName, allergenName, basisName, price, DIET_NAMES, labelName } from '../fr.js';
 import { trackRecommendation } from '../events.js';
 
 // Why this product may not suit the villager, from what they declared only.
@@ -82,7 +82,7 @@ export default function Product() {
             </ul>
           )}
           <p className="product__price">
-            {bells(product.price_bells)} <span className="muted">{bells(product.unit_price_bells)} {basisName(product.unit_price_basis)}</span>
+            {price(product.price_bells)} <span className="muted">{price(product.unit_price_bells)} {basisName(product.unit_price_basis)}</span>
           </p>
           {warning && (
             <div role="alert" className="alert">

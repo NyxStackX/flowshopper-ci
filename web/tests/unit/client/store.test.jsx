@@ -43,7 +43,7 @@ describe('ProductCard', () => {
   it('shows the brand once, the short name, the price and a readable add button', () => {
     renderInStore(<><ProductCard product={baguette} /><CartCount /></>);
     expect(screen.getByRole('link', { name: 'Baguette 1 piece' })).toBeTruthy();
-    expect(screen.getByText('173 clochettes')).toBeTruthy();
+    expect(screen.getByText(/^1,73\s€$/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter Coral Bay Gourmet Baguette 1 piece au panier' }));
     expect(screen.getByText('Cart: 1 items, 173 bells')).toBeTruthy();
   });
@@ -129,9 +129,9 @@ describe('Cart', () => {
   it('changes quantities, totals and removes lines', () => {
     window.localStorage.setItem('fs.cart.V-0003', JSON.stringify([{ product: baguette, quantity: 2 }]));
     renderInStore(<Cart />);
-    expect(screen.getByText('346 clochettes', { selector: '.cart__price' })).toBeTruthy();
+    expect(screen.getByText(/^3,46\s€$/, { selector: '.cart__price' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Un de plus : Coral Bay Gourmet Baguette 1 piece' }));
-    expect(screen.getByText('519 clochettes', { selector: '.cart__price' })).toBeTruthy();
+    expect(screen.getByText(/^5,19\s€$/, { selector: '.cart__price' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Retirer Coral Bay Gourmet Baguette 1 piece' }));
     expect(screen.getByText(/Votre panier est vide/)).toBeTruthy();
   });

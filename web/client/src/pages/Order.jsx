@@ -7,7 +7,7 @@ import { fetchOrder } from '../api.js';
 import { useLiveChannels } from '../live.js';
 import { useCart } from '../state/cart.jsx';
 import { Icon } from '../visual.jsx';
-import { bells } from '../fr.js';
+import { price } from '../fr.js';
 
 const POLL_MS = 4000;
 
@@ -66,7 +66,7 @@ export default function Order() {
       <div role="status" className={`order-status order-status--${status.tone}`}>
         <Icon name={order.status === 'paid' ? 'CheckCircle' : order.status === 'payment_failed' || cancelled ? 'Warning' : 'ClockCounterClockwise'} size={28} />
         <p>
-          {order.status === 'paid' && `Merci ! Votre paiement de ${bells(order.total_bells)} est confirmé. La boutique prépare votre commande.`}
+          {order.status === 'paid' && `Merci ! Votre paiement de ${price(order.total_bells)} est confirmé. La boutique prépare votre commande.`}
           {order.status === 'pending_payment' && !cancelled && 'Votre paiement est en cours de confirmation. Cette page se met à jour toute seule.'}
           {order.status === 'pending_payment' && cancelled && 'Rien n\'a été prélevé. Votre panier est conservé : vous pouvez payer à nouveau depuis le panier.'}
           {order.status === 'payment_failed' && 'Rien n\'a été prélevé. Votre panier est conservé : vous pouvez réessayer depuis le panier.'}
@@ -75,9 +75,9 @@ export default function Order() {
       <section className="panel" aria-labelledby="lines-title">
         <h2 id="lines-title" className="panel__title">Votre commande</h2>
         <ul className="bullets">
-          {order.lines.map((line) => <li key={line.product_id}>{line.quantity} x {line.name}, {bells(line.quantity * line.price_bells)}</li>)}
+          {order.lines.map((line) => <li key={line.product_id}>{line.quantity} x {line.name}, {price(line.quantity * line.price_bells)}</li>)}
         </ul>
-        <p className="cart__total row-between"><span>Total</span><span>{bells(order.total_bells)}</span></p>
+        <p className="cart__total row-between"><span>Total</span><span>{price(order.total_bells)}</span></p>
       </section>
       <div className="row">
         {order.status === 'paid'

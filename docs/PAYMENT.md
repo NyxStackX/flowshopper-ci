@@ -5,7 +5,7 @@
 Stripe Checkout, in test mode only. No real card is charged and no real money moves.
 
 - The server refuses to start with a key that is not a test key (`sk_test_...`).
-- Prices are in bells; Stripe charges 1 bell as 1 euro cent (173 bells = 1.73 EUR).
+- The catalog gives prices in bells. The store shows them in euros and Stripe charges them at the same rate: 1 bell = 1 euro cent (173 bells = 1,73 €).
 - Without `STRIPE_SECRET_KEY`, the store uses its own test payment page (`/pay/<order>`). It builds the same events as Stripe and goes through the same handler, so orders, stock and live updates behave exactly the same. The server log says which provider is used at start-up.
 
 Settings, in the `.env` file at the root:

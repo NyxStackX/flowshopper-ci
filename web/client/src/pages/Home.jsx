@@ -10,9 +10,9 @@ import { aisleName, products as productCount } from '../fr.js';
 // Three drawn cards in the hero, for decoration only.
 function HeroStack() {
   const cards = [
-    { icon: 'Bread', tint: 'peach', name: 'Baguette', price: '173 clochettes' },
-    { icon: 'Cherries', tint: 'rose', name: 'Fraises', price: '320 clochettes' },
-    { icon: 'Cheese', tint: 'butter', name: 'Brie', price: '410 clochettes' },
+    { icon: 'Bread', tint: 'peach', name: 'Baguette', price: '1,73 €' },
+    { icon: 'Cherries', tint: 'rose', name: 'Fraises', price: '3,20 €' },
+    { icon: 'Cheese', tint: 'butter', name: 'Brie', price: '4,10 €' },
   ];
   return (
     <div className="hero__stack" aria-hidden="true">

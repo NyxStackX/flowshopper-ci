@@ -5,7 +5,7 @@ import { shortName } from '../ProductCard.jsx';
 import { useCart } from '../state/cart.jsx';
 import { useVillager } from '../state/villager.jsx';
 import { Icon, ProductArt } from '../visual.jsx';
-import { bells, items } from '../fr.js';
+import { price, items } from '../fr.js';
 
 export default function Cart() {
   const { lines, count, total, setQuantity, remove } = useCart();
@@ -61,17 +61,17 @@ export default function Cart() {
                   <button type="button" onClick={() => setQuantity(product.id, quantity + 1)}
                     aria-label={`Un de plus : ${product.name}`}>+</button>
                 </div>
-                <span className="cart__price">{bells(quantity * product.price_bells)}</span>
+                <span className="cart__price">{price(quantity * product.price_bells)}</span>
                 <button type="button" className="link-button" onClick={() => remove(product.id)}
                   aria-label={`Retirer ${product.name}`}>Retirer</button>
               </li>
             ))}
           </ul>
           <aside aria-label="Récapitulatif" className="cart__summary">
-            <p className="row-between"><span>{items(count)}</span><span>{bells(total)}</span></p>
-            <p className="row-between cart__total"><span>Total</span><span>{bells(total)}</span></p>
+            <p className="row-between"><span>{items(count)}</span><span>{price(total)}</span></p>
+            <p className="row-between cart__total"><span>Total</span><span>{price(total)}</span></p>
             <button type="button" className="button button--dark button--large button--block" onClick={pay} disabled={paying}>
-              {paying ? 'Ouverture de la page de paiement...' : `Payer ${bells(total)}`}
+              {paying ? 'Ouverture de la page de paiement...' : `Payer ${price(total)}`}
             </button>
             {error && <p role="alert" className="alert">{error}</p>}
             <p className="muted small">Paiement sécurisé par Stripe, en mode test : aucun argent réel n'est prélevé.</p>

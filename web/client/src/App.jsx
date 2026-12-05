@@ -50,7 +50,7 @@ function Footer() {
       </div>
       <div className="container footer__bottom">
         <p>Flowshopper, un projet Epitech</p>
-        <p>Prix en clochettes</p>
+        <p>Prix en euros, paiement en mode test</p>
       </div>
     </footer>
   );

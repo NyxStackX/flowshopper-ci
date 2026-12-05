@@ -13,7 +13,7 @@ test.describe('order, payment and back-office', () => {
     await page.goto('/aisles/Bakery');
     await page.getByRole('button', { name: /^Ajouter .* au panier$/ }).first().click();
     await page.getByRole('link', { name: /^Panier 1/ }).click();
-    await page.getByRole('button', { name: /^Payer \d+ clochettes$/ }).click();
+    await page.getByRole('button', { name: /^Payer [\d,\s]+€$/ }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: 'Paiement test' })).toBeVisible();
     await expectNoAxeViolation(page);
@@ -28,7 +28,7 @@ test.describe('order, payment and back-office', () => {
     await page.goto('/aisles/Frozen');
     await page.getByRole('button', { name: /^Ajouter .* au panier$/ }).first().click();
     await page.goto('/cart');
-    await page.getByRole('button', { name: /^Payer \d+ clochettes$/ }).click();
+    await page.getByRole('button', { name: /^Payer [\d,\s]+€$/ }).click();
     await page.getByRole('button', { name: 'Simuler une carte refusée' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Paiement non abouti' })).toBeVisible();
     await expect(page.getByRole('link', { name: /^Panier 1/ })).toBeVisible();
@@ -44,7 +44,7 @@ test.describe('order, payment and back-office', () => {
     await shop.goto('/aisles/Pantry');
     await shop.getByRole('button', { name: /^Ajouter .* au panier$/ }).first().click();
     await shop.goto('/cart');
-    await shop.getByRole('button', { name: /^Payer \d+ clochettes$/ }).click();
+    await shop.getByRole('button', { name: /^Payer [\d,\s]+€$/ }).click();
     await shop.getByRole('button', { name: /^Payer .* \(test\)$/ }).click();
     await expect(shop.getByRole('heading', { level: 1, name: 'Commande confirmée' })).toBeVisible();
 
