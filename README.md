@@ -96,6 +96,10 @@ to `.env` and adapt it. Only test keys are used; no secret is committed.
 | `DATABASE_URL` | Not used yet: orders, stock changes and counters are kept in `DATA_FILE` | `sqlite:./data/flowshopper.db` |
 | `DATA_FILE` | File of the site's data (orders, payment events, counters); empty keeps them in memory | `web/data/store.json` |
 | `PUBLIC_URL` | Address of the store in the browser, for Stripe's return pages | `http://localhost:5173` |
+| `USERS_PATH` | Villagers of the provided data, who can sign in with the demo password | `reco/data/flowshopper_users.csv` |
+| `DEMO_PASSWORD` | Demo password of the provided villagers until they choose their own; empty turns it off | `flowshopper` |
+| `BACKOFFICE_PASSWORD` | Password of the back-office; empty: a random one is printed at start-up | `choose-one` |
+| `SESSION_SECRET` | Key that signs the session cookies; empty: a random one, sessions end at restart | `a-long-random-text` |
 | `RECO_API_URL` | Address of the recommendation API (real one, or `mocks/reco-mock`) | `http://localhost:8000` |
 | `RECO_TIMEOUT_MS` | Time the site waits for the recommendation API before running without suggestions | `800` |
 | `STRIPE_SECRET_KEY` | Stripe secret key, **test mode only**; empty: the store's test payment page is used | `sk_test_xxx` |
@@ -111,7 +115,7 @@ One command per part, each from the repository root.
 | Recommendation API | `cd reco && source .venv/bin/activate && uvicorn src.api:app --port 8000` | http://localhost:8000 (`/health` answers `{"status":"ok"}`) |
 | Site | `cd web && npm run dev` (store API and React app together) | http://localhost:5173 (API on http://localhost:3000) |
 | Back-office | served by the web server | http://localhost:5173/backoffice |
-| Simulator | `node simulator/run.js --sessions 20` (see docs/SIMULATOR.md) | - |
+| Simulator | `node simulator/run.js --sessions 20 --password <back-office password>` (see docs/SIMULATOR.md) | - |
 | Webhook forwarding | `stripe listen --forward-to localhost:3000/webhooks/stripe` (see docs/PAYMENT.md) | - |
 | Mock of the recommendation API | `node mocks/reco-mock/server.js` | http://localhost:8000 |
 | Mock of the site's events | `python mocks/web-mock/send_events.py` **(not implemented yet)** | - |

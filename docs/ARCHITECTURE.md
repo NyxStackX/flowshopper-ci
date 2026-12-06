@@ -15,7 +15,7 @@ The full diagram will be completed as each part is built.
 ## 2. Components
 
 - **Store** - what villagers see: catalog, product pages, cart. React 18 built with Vite, in `web/client/`. Owner: Web team (Lina).
-- **Web server** - store API, and later sign-in, payment webhook, WebSocket and the call to the recommendation API. Node.js 20 with Express 4, in `web/server/`. Owner: Web team (Lina).
+- **Web server** - store API, sign-in, payment webhook, WebSocket and the call to the recommendation API. Node.js 20 with Express 4, in `web/server/`. Owner: Web team (Lina).
 - **Recommendation API** - suggestions with their reason. Python with FastAPI, in `reco/`. Owner: AI team (Loris).
 - **Mock of the recommendation API** - same routes with fixed data, so the store works without the AI team's service. Node.js, in `mocks/reco-mock/`. Owner: AI team.
 
@@ -61,9 +61,18 @@ The web server opens a WebSocket on `/ws` (same port; Vite forwards it in develo
 
 When the connection drops, the browser reconnects after 1, 2, 4... seconds (10 at most) and fetches the state again. The order page also checks the order every 4 seconds while it waits, so a lost message never blocks a villager.
 
+### Accounts and sessions
+
+1. Signed out, a visitor browses, searches and fills a cart (kept in the browser as a guest cart). "Populaires sur l'île" is the same for everyone.
+2. Paying, the account, "Mes données", the first visit and order pages need an account: the store sends the visitor to `/connexion` and back afterwards.
+3. Villagers of the provided data (`V-0001` to `V-1000`, read from `USERS_PATH`) sign in with their id and the demo password (`DEMO_PASSWORD`) until they choose their own. A new villager creates an account with a password and receives the next id (`V-1001`...), declared at once to the recommendation system.
+4. `POST /api/auth/login`, `/register`, `/password`, `/staff` and `/logout` set or clear the `fs_session` cookie: httpOnly, `SameSite=Lax`, signed with HMAC-SHA256 (`SESSION_SECRET`), valid 7 days. Passwords are hashed with scrypt.
+5. Every personal route checks the session on the server: an order is always for the signed-in villager; preferences, erasure, personal suggestions and events must name the signed-in villager; an order is only shown to its villager and to the staff; the live channel `order:<id>` follows the same rule and `backoffice` needs the staff session.
+6. At sign-in, the guest cart joins the villager's cart.
+
 ### Back-office
 
-`/backoffice` is part of the React app, with its own layout and four views: sales and stock, villager data (counts only), data flow, recommendations and usage. Figures come from `GET /api/backoffice/summary` and are fetched again on each live message. Every chart has the same figures as a table. A switch leaves out the simulator's traffic (`docs/SIMULATOR.md`).
+`/backoffice` is part of the React app, with its own layout and four views: sales and stock, villager data (counts only), data flow, recommendations and usage. Figures come from `GET /api/backoffice/summary` and are fetched again on each live message. It opens with `BACKOFFICE_PASSWORD` (a random one is printed at start-up when it is not set). Every chart has the same figures as a table. A switch leaves out the simulator's traffic (`docs/SIMULATOR.md`).
 
 ## 4. Data model
 
@@ -76,16 +85,16 @@ A product is one row of `flowshopper_catalog.csv`, typed by `web/server/catalog.
 
 An order is `{ id, villager_id, lines: [{ product_id, name, price_bells, quantity }], total_bells, status, personalization, simulated, created_at, paid_at, payment_ref }`, with `status` one of `pending_payment`, `paid`, `payment_failed`.
 
-Orders, payment events already handled, stock changes, recent events and declared preferences are kept in memory and written to `DATA_FILE` (`web/data/store.json`) at each change, so a restart keeps them. Accounts and carts stay in the browser until the real sign-in and its database.
+Accounts (id, password hash, salt), orders, payment events already handled, stock changes, recent events and declared preferences are kept in memory and written to `DATA_FILE` (`web/data/store.json`) at each change, so a restart keeps them. Carts, consents and display needs stay in the browser, per villager.
 
 ## 5. Technical choices
 
 - **React with Vite** for the interface, rather than plain HTML (more code by hand for the cart and live updates) or Next.js (heavier for a short project). See DECISIONS.md, 2026-11-27.
 - **Express** for the server: small, well known, and the Stripe and WebSocket libraries work with it.
 - **One command in development**: `npm run dev` starts the server and Vite together; Vite forwards `/api` calls to the server, so the browser only talks to one address.
-- **Fonts installed with npm** (`@fontsource/plus-jakarta-sans`), not loaded from Google: everything runs locally, as the subject requires.
+- **Fonts and icons installed with npm** (`@fontsource-variable/bricolage-grotesque`, `@phosphor-icons/react`), not loaded from another site: everything runs locally, as the subject requires.
 - **Catalog in memory**: 896 products are read once at start-up; a database is not needed to show them.
-- **Sign-in method**: to be chosen at step 7.
+- **Sign-in**: villager id and password, a signed httpOnly cookie, no third-party service and no personal data asked. See DECISIONS.md, 2026-12-06.
 
 ## 6. Performance
 
@@ -94,6 +103,7 @@ To be measured at step 12, on both teams' machines, before and after optimizatio
 ## 7. Known limits
 
 - The catalog is read only at start-up: a change to the CSV file needs a restart of the server.
-- Until the real sign-in exists, the villager is picked with a "Demo sign-in" list in the footer, and the cart, consents and declared preferences are kept in the browser (`localStorage`), per villager.
+- Server data is kept in one JSON file (`DATA_FILE`), not yet in a database: fine for one server, not for several at once.
+- Carts, consents and display needs are kept in the browser (`localStorage`): they do not follow the villager to another device.
 - Search matches words in the name, brand, aisle and description; it does not correct typos yet, and its results are not yet reordered for the villager.
-- Payment is not connected yet: the Pay button of the cart is disabled.
+- Without Stripe keys, payment uses the store's test page (docs/PAYMENT.md).

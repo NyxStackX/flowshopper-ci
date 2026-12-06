@@ -483,3 +483,13 @@ html.large-buttons .switch-row input { width: 32px; height: 32px; }
 .bo-header .footer__brand svg { flex: none; width: 32px; height: 32px; }
 .bo-header { align-self: start; }
 .bo-table td { white-space: nowrap; }
+
+/* Sign-in */
+.signin { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.field input { font: inherit; font-weight: 500; min-height: 48px; padding: 0 14px; border: 2px solid var(--line-strong); border-radius: 12px; background: #ffffff; color: var(--ink); }
+.field input:focus { outline: 3px solid var(--violet); outline-offset: 2px; border-color: var(--ink); }
+.bo-signin { max-width: 440px; margin: 12vh auto; padding: 0 16px; display: flex; flex-direction: column; gap: 18px; }
+.bo-signin .footer__brand { color: var(--ink); }
+.bo-signin .footer__brand svg circle { fill: var(--ink); }
+.bo-signin .footer__brand svg path { stroke: var(--butter); }

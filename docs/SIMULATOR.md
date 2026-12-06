@@ -18,8 +18,10 @@ Each session picks a profile and a villager, asks for suggestions (popular, usua
 Start the recommendation system (or the mock) and the store, then:
 
 ```bash
-node simulator/run.js --sessions 20 --delay 1500
+node simulator/run.js --sessions 20 --delay 1500 --password <back-office password>
 ```
+
+Simulated traffic is only accepted from the shop's staff session: the simulator signs in with the back-office password, given with `--password` or read from `BACKOFFICE_PASSWORD` (environment or `.env`). Without `BACKOFFICE_PASSWORD`, the store prints a random one at start-up.
 
 Options:
 
@@ -28,6 +30,7 @@ Options:
 --sessions   number of sessions          default 20
 --delay      milliseconds between them   default 1500
 --villagers  villagers played, from V-0001   default 5 (the mock's); up to 1000 with the real system
+--password   back-office password           default BACKOFFICE_PASSWORD
 ```
 
 Each session prints one line: profile, villager, number of events, and the order with its outcome.

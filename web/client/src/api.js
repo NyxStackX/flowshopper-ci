@@ -56,6 +56,20 @@ export function eraseVillagerData(villagerId) {
   return getJson(`/api/villagers/${encodeURIComponent(villagerId)}`, { method: 'DELETE' });
 }
 
+// Session of the browser: { signed_in, villager_id, role, demo_sign_in }.
+export function fetchSession() {
+  return getJson('/api/auth/me');
+}
+
+// Sign-in, account creation, back-office sign-in and sign-out. Throws with the server's message.
+export function authRequest(url, body) {
+  return getJson(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+export function changePassword(password) {
+  return authRequest('/api/auth/password', { password });
+}
+
 // Creates the order and returns { order, checkout_url, provider }. Throws with the
 // server's message when the cart cannot be ordered (stock, payment page unavailable).
 export function createOrder(body) {

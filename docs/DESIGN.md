@@ -56,7 +56,7 @@ All drawings are decorative (`aria-hidden`): the product name is always written 
 - **Showcase**: a title panel in capitals with a "Browse the store" button, next to the product cards. Used for every row of suggestions.
 - **Product card**: corner ribbon (Organic, Vegan or Sold out), "Not now" button for suggestions, drawing, brand, name, reason, unit price, price, up to two labels, black basket button.
 - **Aisle tile**: pastel disc, aisle name, number of products.
-- **Footer**: black, with the demo sign-in until the real sign-in exists.
+- **Footer**: black, with links to the store, the villager's data and the back-office.
 
 ## Accessibility checks kept
 

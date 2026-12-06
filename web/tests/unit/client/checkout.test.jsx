@@ -59,7 +59,7 @@ describe('paying', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Payer 3,46\s€$/ }));
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Paiement test' })).toBeTruthy());
     const order = fetchMock.mock.calls.find(([url]) => url === '/api/orders');
-    expect(JSON.parse(order[1].body)).toEqual({ villager_id: 'V-0003', items: [{ product_id: 'FS-0001', quantity: 2 }], personalization: false });
+    expect(JSON.parse(order[1].body)).toEqual({ items: [{ product_id: 'FS-0001', quantity: 2 }], personalization: false });
 
     await waitFor(() => expect(screen.getByRole('button', { name: /^Payer 3,46\s€ \(test\)$/ })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Simuler une carte refusée' }));
@@ -104,7 +104,7 @@ describe('order page', () => {
 describe('back-office', () => {
   it('shows the four views from the summary, with or without simulated traffic', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(200, summary));
-    renderInStore(<App />, { route: '/backoffice' });
+    renderInStore(<App />, { route: '/backoffice', session: { villagerId: null, role: 'staff' } });
     await waitFor(() => expect(screen.getAllByText(/^9,00\s€$/).length).toBeGreaterThan(0));
     expect(screen.getByText('O-1')).toBeTruthy();
 
@@ -121,8 +121,22 @@ describe('back-office', () => {
 
   it('says when the figures cannot be loaded', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(500, null));
-    renderInStore(<App />, { route: '/backoffice' });
+    renderInStore(<App />, { route: '/backoffice', session: { villagerId: null, role: 'staff' } });
     await waitFor(() => expect(screen.getByRole('alert').textContent).toContain("n'ont pas pu être chargés"));
+  });
+});
+
+describe('back-office sign-in', () => {
+  it('asks the staff password before showing any figure', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => (url === '/api/auth/staff'
+      ? respond(401, { error: { code: 'invalid_credentials', message: 'Mot de passe du back-office incorrect.' } })
+      : respond(200, summary)));
+    renderInStore(<App />, { route: '/backoffice', session: { villagerId: 'V-0003', role: 'villager' } });
+    expect(screen.getByRole('heading', { level: 1, name: 'Back-office' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Mot de passe du back-office'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrer' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('incorrect'));
+    expect(fetchMock.mock.calls.some(([url]) => url.startsWith('/api/backoffice'))).toBe(false);
   });
 });
 

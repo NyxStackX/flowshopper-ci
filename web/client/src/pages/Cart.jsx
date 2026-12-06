@@ -9,7 +9,7 @@ import { price, items } from '../fr.js';
 
 export default function Cart() {
   const { lines, count, total, setQuantity, remove } = useCart();
-  const { villagerId, profile } = useVillager();
+  const { signedIn, profile } = useVillager();
   const { state } = useLocation();
   const navigate = useNavigate();
   const [paying, setPaying] = useState(false);
@@ -18,11 +18,15 @@ export default function Cart() {
   // The server checks prices and stock, then sends us to the payment page:
   // Stripe's own page in test mode, or the store's test page when Stripe is not set up.
   async function pay() {
+    // Paying needs an account; the cart is kept and joins the account at sign-in.
+    if (!signedIn) {
+      navigate('/connexion?next=/cart');
+      return;
+    }
     setPaying(true);
     setError('');
     try {
       const answer = await createOrder({
-        villager_id: villagerId,
         items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
         personalization: profile.consents.personalization,
       });

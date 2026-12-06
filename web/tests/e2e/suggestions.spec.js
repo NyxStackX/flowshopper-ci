@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { signIn } from './session.js';
 
 // The store is connected to the recommendation mock (mocks/reco-mock), shopping as V-0003.
 test.describe('suggestions', () => {
+  test.beforeEach(async ({ page }) => { await signIn(page); });
+
   test('popular products need no consent, personal ones do', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { name: "Populaires sur l'île" })).toBeVisible();

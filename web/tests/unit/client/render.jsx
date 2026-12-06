@@ -4,10 +4,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { VillagerProvider } from '../../../client/src/state/villager.jsx';
 import { CartProvider } from '../../../client/src/state/cart.jsx';
 
-export function renderInStore(ui, { route = '/', path } = {}) {
+// Signed in as V-0003 by default; session: null renders the store signed out.
+export function renderInStore(ui, { route = '/', path, session = { villagerId: 'V-0003' } } = {}) {
   return render(
     <MemoryRouter initialEntries={[route]}>
-      <VillagerProvider>
+      <VillagerProvider initialSession={session || { villagerId: null, role: null }}>
         <CartProvider>
           {path ? <Routes><Route path={path} element={ui} /><Route path="*" element={<p>Other page</p>} /></Routes> : ui}
         </CartProvider>

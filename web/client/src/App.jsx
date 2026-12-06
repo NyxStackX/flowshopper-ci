@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { trackSite } from './events.js';
 import Header, { Logo } from './components/Header.jsx';
-import { DEMO_VILLAGERS, useVillager } from './state/villager.jsx';
+import { useVillager } from './state/villager.jsx';
+import SignIn from './pages/SignIn.jsx';
 import Home from './pages/Home.jsx';
 import Catalog from './pages/Catalog.jsx';
 import Search from './pages/Search.jsx';
@@ -16,7 +17,6 @@ import Backoffice from './backoffice/Backoffice.jsx';
 import Welcome from './pages/Welcome.jsx';
 
 function Footer() {
-  const { villagerId, switchVillager } = useVillager();
   return (
     <footer className="footer">
       <div className="container footer__grid">
@@ -40,12 +40,10 @@ function Footer() {
           </ul>
         </nav>
         <div className="footer__col">
-          <label className="footer__demo">
-            <span className="footer__heading">Connexion de démo</span>
-            <select value={villagerId} onChange={(event) => switchVillager(event.target.value)}>
-              {DEMO_VILLAGERS.map((id) => <option key={id} value={id}>{id}</option>)}
-            </select>
-          </label>
+          <p className="footer__heading">Pour la boutique</p>
+          <ul>
+            <li><Link to="/backoffice">Back-office</Link></li>
+          </ul>
         </div>
       </div>
       <div className="container footer__bottom">
@@ -85,6 +83,15 @@ function usePageViews() {
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+// Pages that need an account send signed-out visitors to the sign-in page, then back.
+function SignedIn({ children }) {
+  const { signedIn, sessionReady } = useVillager();
+  const location = useLocation();
+  if (!sessionReady) return <div className="container page"><p role="status" className="muted">Chargement...</p></div>;
+  if (!signedIn) return <Navigate to={`/connexion?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  return children;
+}
+
 export default function App() {
   useDisplayClasses();
   const { pathname } = useLocation();
@@ -108,11 +115,12 @@ function Store() {
           <Route path="/search" element={<Search />} />
           <Route path="/products/:id" element={<Product />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/account/data" element={<MyData />} />
-          <Route path="/welcome" element={<Welcome />} />
-          <Route path="/pay/:id" element={<TestPayment />} />
-          <Route path="/orders/:id" element={<Order />} />
+          <Route path="/account" element={<SignedIn><Account /></SignedIn>} />
+          <Route path="/account/data" element={<SignedIn><MyData /></SignedIn>} />
+          <Route path="/welcome" element={<SignedIn><Welcome /></SignedIn>} />
+          <Route path="/connexion" element={<SignIn />} />
+          <Route path="/pay/:id" element={<SignedIn><TestPayment /></SignedIn>} />
+          <Route path="/orders/:id" element={<SignedIn><Order /></SignedIn>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

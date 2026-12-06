@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { signIn } from './session.js';
 
 async function expectNoAxeViolation(page) {
   const results = await new AxeBuilder({ page })
@@ -10,6 +11,7 @@ async function expectNoAxeViolation(page) {
 // The store is connected to the recommendation mock (mocks/reco-mock).
 test.describe('first visit, preferences and my data', () => {
   test('a new villager declares an allergy, then sees it on a product', async ({ page }) => {
+    await signIn(page, 'V-0004');
     await page.goto('/');
     await page.getByRole('link', { name: 'Régler ma boutique' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Réglez votre boutique' })).toBeVisible();
@@ -24,6 +26,7 @@ test.describe('first visit, preferences and my data', () => {
   });
 
   test('larger text and buttons apply to the whole store', async ({ page }) => {
+    await signIn(page);
     await page.goto('/account');
     await page.getByRole('switch', { name: /Texte plus grand/ }).check();
     await page.getByRole('switch', { name: /Boutons plus grands/ }).check();
@@ -34,8 +37,7 @@ test.describe('first visit, preferences and my data', () => {
   });
 
   test('a villager erases their data after a confirmation', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('combobox', { name: 'Connexion de démo' }).selectOption('V-0005');
+    await signIn(page, 'V-0005');
     await page.goto('/account');
     await page.getByRole('checkbox', { name: /Sésame/ }).check();
     await page.getByRole('button', { name: 'Enregistrer mes préférences' }).click();
@@ -51,6 +53,7 @@ test.describe('first visit, preferences and my data', () => {
 
   for (const path of ['/welcome', '/account', '/account/data']) {
     test(`has no accessibility violation found by axe-core on ${path}`, async ({ page }) => {
+      await signIn(page);
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expectNoAxeViolation(page);

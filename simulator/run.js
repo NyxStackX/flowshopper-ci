@@ -3,7 +3,10 @@
 // has live activity to show. Every order and event it creates is marked "simulated": the
 // back-office can leave it out, and it never reaches the recommendation models.
 //
-//   node simulator/run.js [--url http://localhost:3000] [--sessions 20] [--delay 1500] [--villagers 5]
+//   node simulator/run.js [--url http://localhost:3000] [--sessions 20] [--delay 1500] [--villagers 5] [--password ...]
+//
+// --password: the back-office password (or BACKOFFICE_PASSWORD from .env): simulated
+// traffic is only accepted from the shop's staff session.
 //
 // --villagers: how many villagers to play, from V-0001. 5 by default, the ones the mock
 // knows; up to 1000 with the real recommendation system.
@@ -17,6 +20,19 @@ const BASE = (args.url || process.env.SITE_URL || `http://localhost:${process.en
 const SESSIONS = Number(args.sessions || 20);
 const DELAY_MS = Number(args.delay || 1500);
 const VILLAGERS = Math.min(1000, Number(args.villagers || 5));
+const PASSWORD = args.password || process.env.BACKOFFICE_PASSWORD || readEnvPassword();
+let cookie = '';
+
+// Reads BACKOFFICE_PASSWORD from the .env file at the root, without a dependency.
+function readEnvPassword() {
+  try {
+    const line = readFileSync(new URL('../.env', import.meta.url), 'utf8').split('\n').find((row) => row.startsWith('BACKOFFICE_PASSWORD='));
+    return line ? line.slice('BACKOFFICE_PASSWORD='.length).trim() : '';
+  } catch {
+    return '';
+  }
+}
+
 const { profiles } = JSON.parse(readFileSync(new URL('./profiles.json', import.meta.url), 'utf8'));
 
 const SEARCHES = ['bread', 'milk', 'apple', 'coffee', 'pasta', 'cheese', 'shampoo', 'rice'];
@@ -28,7 +44,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function api(path, options = {}) {
   const response = await fetch(`${BASE}${path}`, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...options.headers },
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}), ...options.headers },
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
   const body = await response.json().catch(() => null);
@@ -83,6 +99,15 @@ async function session(number) {
   }
   console.log(`#${number} ${profile.name} as ${villager}: ${events.length} events, ${outcome}`);
 }
+
+const staff = await fetch(`${BASE}/api/auth/staff`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: PASSWORD }),
+}).catch((error) => ({ ok: false, statusText: error.message }));
+if (!staff.ok) {
+  console.error('The back-office password is needed: --password ... or BACKOFFICE_PASSWORD in .env (the store prints it at start-up).');
+  process.exit(1);
+}
+cookie = staff.headers.get('set-cookie').split(';')[0];
 
 console.log(`Simulating ${SESSIONS} sessions on ${BASE}, one every ${DELAY_MS} ms. Marked as simulated.`);
 for (let number = 1; number <= SESSIONS; number += 1) {

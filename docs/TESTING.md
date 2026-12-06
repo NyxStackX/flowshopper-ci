@@ -23,7 +23,7 @@ web/tests/unit/server/app.test.js         store API: products, search, aisles, s
 web/tests/unit/server/reco.test.js        client of the recommendation API: answers, 422, errors,
                                           time limit, preferences, erasure
 web/tests/unit/client/store.test.jsx      product card, home, cart, search, product page warnings
-web/tests/unit/client/app.test.jsx        navigation, header cart count, consents, demo sign-in
+web/tests/unit/client/app.test.jsx        navigation, header cart count, consents, sign-in, account creation
 web/tests/unit/client/preferences.test.jsx first visit, account, display needs, My data
 ```
 

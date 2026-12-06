@@ -1,13 +1,15 @@
 // Account: declared preferences, display needs, consents, and a link to "My data".
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { savePreferences } from '../api.js';
+import { Link, useNavigate } from 'react-router-dom';
+import { changePassword, savePreferences } from '../api.js';
 import { AisleFields, AllergenFields, ConsentFields, DietFields, DisplayFields } from '../components/PreferenceFields.jsx';
 import { useVillager } from '../state/villager.jsx';
 import { Icon } from '../visual.jsx';
 
 export default function Account() {
-  const { villagerId, profile, updateProfile, setConsent, setDisplay } = useVillager();
+  const { villagerId, profile, updateProfile, setConsent, setDisplay, signOut } = useVillager();
+  const navigate = useNavigate();
+  const [passwordStatus, setPasswordStatus] = useState('');
   const [draft, setDraft] = useState({
     allergens: profile.allergens, diets: profile.diets, favoriteAisles: profile.favoriteAisles,
   });
@@ -21,6 +23,23 @@ export default function Account() {
     setStatus(answer.synced
       ? 'Préférences enregistrées.'
       : 'Préférences enregistrées sur cet appareil. Les suggestions les utiliseront dès leur retour : enregistrez à nouveau plus tard.');
+  }
+
+  async function savePassword(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    try {
+      await changePassword(String(new FormData(form).get('password')));
+      setPasswordStatus('Mot de passe changé.');
+      form.reset();
+    } catch (cause) {
+      setPasswordStatus(cause.message);
+    }
+  }
+
+  async function leave() {
+    await signOut();
+    navigate('/');
   }
 
   return (
@@ -52,6 +71,22 @@ export default function Account() {
         </span>
         <Icon name="ArrowRight" size={22} />
       </Link>
+
+      <form className="panel stack-sm" onSubmit={savePassword} aria-labelledby="password-title">
+        <h2 id="password-title" className="panel__title">Mot de passe</h2>
+        <label className="field">
+          <span>Nouveau mot de passe (8 caractères ou plus)</span>
+          <input name="password" type="password" required minLength={8} autoComplete="new-password" />
+        </label>
+        <div className="row">
+          <button type="submit" className="button button--outline">Changer mon mot de passe</button>
+          <p role="status" className="muted">{passwordStatus}</p>
+        </div>
+      </form>
+
+      <div className="row">
+        <button type="button" className="button button--outline" onClick={leave}>Se déconnecter</button>
+      </div>
     </div>
   );
 }

@@ -114,7 +114,7 @@ describe('Home', () => {
     }));
     render(
       <MemoryRouter initialEntries={['/']}>
-        <VillagerProvider><CartProvider>
+        <VillagerProvider initialSession={{ villagerId: 'V-0003' }}><CartProvider>
           <Routes><Route path="/" element={<Home />} /><Route path="/cart" element={<Cart />} /></Routes>
         </CartProvider></VillagerProvider>
       </MemoryRouter>,

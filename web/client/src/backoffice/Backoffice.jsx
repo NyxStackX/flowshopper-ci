@@ -5,6 +5,7 @@ import { NavLink, Route, Routes } from 'react-router-dom';
 import { fetchBackofficeSummary } from '../api.js';
 import { Logo } from '../components/Header.jsx';
 import { useLiveChannels } from '../live.js';
+import { useVillager } from '../state/villager.jsx';
 import { Icon } from '../visual.jsx';
 import { aisleName, allergenName, price, DIET_NAMES } from '../fr.js';
 
@@ -198,7 +199,44 @@ function RecommendationsView({ data }) {
   );
 }
 
+// The back-office is for the shop's staff only: one password, set by BACKOFFICE_PASSWORD.
+function StaffSignIn() {
+  const { staffSignIn } = useVillager();
+  const [error, setError] = useState('');
+  async function submit(event) {
+    event.preventDefault();
+    try {
+      await staffSignIn(String(new FormData(event.currentTarget).get('password')));
+    } catch (cause) {
+      setError(cause.message);
+    }
+  }
+  return (
+    <main className="bo-signin">
+      <p className="footer__brand"><Logo />flowshopper</p>
+      <h1 className="title">Back-office</h1>
+      <p className="muted">Réservé à l'équipe de la boutique.</p>
+      {error && <p role="alert" className="alert">{error}</p>}
+      <form className="panel stack-sm" onSubmit={submit} aria-label="Connexion au back-office">
+        <label className="field">
+          <span>Mot de passe du back-office</span>
+          <input name="password" type="password" required autoComplete="current-password" />
+        </label>
+        <button type="submit" className="button button--dark">Entrer</button>
+      </form>
+    </main>
+  );
+}
+
 export default function Backoffice() {
+  const { role, sessionReady } = useVillager();
+  if (!sessionReady) return <p role="status" className="muted">Chargement...</p>;
+  if (role !== 'staff') return <StaffSignIn />;
+  return <Dashboard />;
+}
+
+function Dashboard() {
+  const { signOut } = useVillager();
   const [includeSimulated, setIncludeSimulated] = useState(true);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -236,6 +274,7 @@ export default function Backoffice() {
           ))}
         </nav>
         <p className="bo-header__live"><span className="live-dot" aria-hidden="true" />En direct</p>
+        <button type="button" className="button button--butter" onClick={signOut}>Se déconnecter</button>
       </header>
       <main id="bo-main" className="bo-main" tabIndex="-1">
         <div className="row-between bo-toolbar">

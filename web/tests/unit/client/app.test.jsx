@@ -57,12 +57,44 @@ describe('App', () => {
     expect(analytics.checked).toBe(false);
   });
 
-  it('switches the demo villager, each with their own cart', async () => {
-    window.localStorage.setItem('fs.cart.V-0001', JSON.stringify([{ product: products[0], quantity: 3 }]));
-    renderInStore(<App />, { route: '/cart' });
-    expect(screen.getByText(/Votre panier est vide/)).toBeTruthy();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Connexion de démo' }), { target: { value: 'V-0001' } });
-    await waitFor(() => expect(screen.getByText('3 articles')).toBeTruthy());
+  it('signs in, then joins the cart filled while signed out to the villager\'s cart', async () => {
+    window.localStorage.setItem('fs.cart.guest', JSON.stringify([{ product: products[0], quantity: 2 }]));
+    window.localStorage.setItem('fs.cart.V-0001', JSON.stringify([{ product: products[0], quantity: 1 }]));
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({
+      ok: true, status: 200,
+      json: async () => (url === '/api/auth/login' ? { signed_in: true, villager_id: 'V-0001', role: 'villager' } : { items: [] }),
+    }));
+    renderInStore(<App />, { route: '/connexion?next=/cart', session: null });
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Identifiant villageois'), { target: { value: 'V-0001' } });
+    fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'flowshopper' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Votre panier' })).toBeTruthy());
+    expect(screen.getByText('3 articles')).toBeTruthy();
+    expect(JSON.parse(fetchMock.mock.calls.find(([url]) => url === '/api/auth/login')[1].body)).toEqual({ villager_id: 'V-0001', password: 'flowshopper' });
+    expect(JSON.parse(window.localStorage.getItem('fs.cart.guest'))).toEqual([]);
+  });
+
+  it('sends a signed-out visitor to the sign-in page for personal pages and payment', async () => {
+    window.localStorage.setItem('fs.cart.guest', JSON.stringify([{ product: products[0], quantity: 1 }]));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(fakeFetch({ '/api/': { items: [] } }));
+    renderInStore(<App />, { route: '/account', session: null });
+    expect(screen.getByRole('heading', { level: 1, name: 'Connexion' })).toBeTruthy();
+    expect(screen.getByText(/votre panier est gardé/)).toBeTruthy();
+  });
+
+  it('creates an account and shows the new villager id', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => ({
+      ok: true, status: 201, json: async () => ({ signed_in: true, villager_id: 'V-1001', role: 'villager' }),
+    }));
+    renderInStore(<App />, { route: '/connexion', session: null });
+    fireEvent.change(screen.getByLabelText(/Choisissez un mot de passe/), { target: { value: 'island-2026' } });
+    fireEvent.change(screen.getByLabelText('Confirmez le mot de passe'), { target: { value: 'island-2027' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
+    expect(screen.getByRole('alert').textContent).toContain('pas identiques');
+    fireEvent.change(screen.getByLabelText('Confirmez le mot de passe'), { target: { value: 'island-2026' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
+    await waitFor(() => expect(screen.getByText('V-1001')).toBeTruthy());
   });
 
   it('shows a page for unknown addresses', () => {

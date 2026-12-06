@@ -28,4 +28,12 @@ export const config = {
   // Stripe in test mode. Without the secret key, a simulated provider is used.
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || '',
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
+  // Villagers of the provided data, who can sign in with the demo password.
+  usersPath: resolveFromRepo(process.env.USERS_PATH, 'reco/data/flowshopper_users.csv'),
+  // Opens the accounts of the provided villagers until they choose their own. Empty: off.
+  demoPassword: process.env.DEMO_PASSWORD ?? 'flowshopper',
+  // Password of the back-office. Empty: a random one is printed at start-up.
+  backofficePassword: process.env.BACKOFFICE_PASSWORD || '',
+  // Key that signs the session cookies. Empty: a random one, so sessions end at restart.
+  sessionSecret: process.env.SESSION_SECRET || '',
 };

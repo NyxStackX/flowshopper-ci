@@ -18,21 +18,23 @@ export function createHub() {
     }
   }
 
-  function subscribe(socket, channel) {
+  function subscribe(socket, channel, request, canSubscribe) {
     if (!CHANNEL.test(channel)) return false;
+    // The back-office channel needs the staff session, an order channel its villager's.
+    if (canSubscribe && !canSubscribe(channel, request)) return false;
     if (!subscribers.has(channel)) subscribers.set(channel, new Set());
     subscribers.get(channel).add(socket);
     return true;
   }
 
-  function attach(httpServer) {
+  function attach(httpServer, { canSubscribe } = {}) {
     server = new WebSocketServer({ server: httpServer, path: '/ws' });
-    server.on('connection', (socket) => {
+    server.on('connection', (socket, request) => {
       socket.on('message', (raw) => {
         let message;
         try { message = JSON.parse(raw); } catch { return; }
         if (message?.type !== 'subscribe' || !Array.isArray(message.channels)) return;
-        const accepted = message.channels.filter((channel) => subscribe(socket, channel));
+        const accepted = message.channels.filter((channel) => subscribe(socket, channel, request, canSubscribe));
         socket.send(JSON.stringify({ channel: null, type: 'subscribed', data: { channels: accepted }, at: new Date().toISOString() }));
       });
       socket.on('close', () => {

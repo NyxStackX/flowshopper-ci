@@ -9,6 +9,14 @@ Newest first. One entry per decision, with this structure:
 4. **Impact**: on each team's work and on the planning.
 5. **Contract change**: none, or the new contract version.
 
+## 2026-12-06 - Real sign-in and protected back-office
+
+1. **Context**: until now a "Demo sign-in" list picked the villager, and the back-office was open to anyone. Both were the main limits before the final hand-in.
+2. **Positions**: an outside sign-in service (more setup, personal data leaves the island) or a sign-in of our own; e-mail addresses (the provided data has none) or the villager id; one shared password for the provided villagers or none at all.
+3. **Decision**: our own sign-in with the villager id and a password, hashed with scrypt, and a signed httpOnly cookie. New villagers create an account and get the next id; the 1000 provided villagers use a demo password (`DEMO_PASSWORD`) until they choose their own. The server checks the session on every personal route and live channel. The back-office and the simulator need `BACKOFFICE_PASSWORD`. Signed out, the store still works for browsing and the cart, which joins the account at sign-in. Decided by Lina.
+4. **Impact**: the AI team receives new villagers through `POST /v1/villagers` at account creation, and only the signed-in villager's own events. The simulator needs the back-office password.
+5. **Contract change**: none.
+
 ## 2026-12-05 - Store and back-office in French
 
 1. **Context**: the villagers of the island and the jury read French; the store and the back-office were in English.

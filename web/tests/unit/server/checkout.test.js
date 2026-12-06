@@ -7,6 +7,7 @@ import { createApp } from '../../../server/app.js';
 import { createStore } from '../../../server/store.js';
 import { createHub } from '../../../server/realtime.js';
 import { checkEvent, createCollector } from '../../../server/events/collector.js';
+import { AUTH, as } from './session.js';
 
 function makeCatalog() {
   return [
@@ -21,42 +22,42 @@ function setup(options = {}) {
   const catalog = makeCatalog();
   const reco = { sendEvents: vi.fn().mockResolvedValue({ delivered: true, result: { accepted: 1 } }), updateStock: vi.fn(), savePreferences: vi.fn().mockResolvedValue({ synced: true }) };
   const hub = { publish: vi.fn(), subscriberCount: () => 0 };
-  const app = createApp({ catalog, reco, hub, ...options });
+  const app = createApp({ catalog, reco, hub, auth: AUTH, ...options });
   return { app, catalog, reco, hub, services: app.locals.services };
 }
 
 describe('orders', () => {
   it('creates an order from the server prices, waiting for payment', async () => {
     const { app } = setup();
-    const response = await request(app).post('/api/orders').send({ ...cart, items: [{ product_id: 'FS-0001', quantity: 3, price_bells: 1 }] });
+    const response = await (await as(app)).post('/api/orders').send({ ...cart, items: [{ product_id: 'FS-0001', quantity: 3, price_bells: 1 }] });
     expect(response.status).toBe(201);
     expect(response.body.order).toMatchObject({ status: 'pending_payment', total_bells: 519, villager_id: 'V-0003' });
     expect(response.body.provider).toBe('simulated');
     expect(response.body.checkout_url).toBe(`/pay/${response.body.order.id}`);
-    expect((await request(app).get(`/api/orders/${response.body.order.id}`)).body.status).toBe('pending_payment');
+    expect((await (await as(app)).get(`/api/orders/${response.body.order.id}`)).body.status).toBe('pending_payment');
   });
 
   it('refuses an empty cart, a bad quantity, an unknown product or missing stock', async () => {
     const { app } = setup();
-    const post = (body) => request(app).post('/api/orders').send({ villager_id: 'V-0003', ...body });
+    const post = async (body) => (await as(app)).post('/api/orders').send({ villager_id: 'V-0003', ...body });
     expect((await post({ items: [] })).status).toBe(400);
     expect((await post({ items: [{ product_id: 'FS-0001', quantity: 0 }] })).status).toBe(400);
     expect((await post({ items: [{ product_id: 'FS-0001', quantity: 1.5 }] })).status).toBe(400);
     expect((await post({ items: [{ product_id: 'FS-9999', quantity: 1 }] })).body.error.code).toBe('unknown_product');
     expect((await post({ items: [{ product_id: 'FS-0002', quantity: 3 }] })).body.error.code).toBe('out_of_stock');
-    expect((await request(app).post('/api/orders').send({ villager_id: 'admin', items: cart.items })).status).toBe(400);
-    expect((await request(app).get('/api/orders/O-nothing')).status).toBe(404);
+    expect((await request(app).post('/api/orders').send(cart)).status).toBe(401);
+    expect((await (await as(app)).get('/api/orders/O-nothing')).status).toBe(404);
   });
 });
 
 describe('simulated payment', () => {
   it('confirms the order, takes the products out of stock and tells everyone', async () => {
     const { app, catalog, reco, hub } = setup();
-    const { body } = await request(app).post('/api/orders').send({ ...cart, personalization: true });
-    const paid = await request(app).post(`/api/payments/simulated/${body.order.id}`).send({ outcome: 'succeeded' });
+    const { body } = await (await as(app)).post('/api/orders').send({ ...cart, personalization: true });
+    const paid = await (await as(app)).post(`/api/payments/simulated/${body.order.id}`).send({ outcome: 'succeeded' });
     expect(paid.body).toMatchObject({ duplicate: false, type: 'checkout.session.completed' });
 
-    const order = (await request(app).get(`/api/orders/${body.order.id}`)).body;
+    const order = (await (await as(app)).get(`/api/orders/${body.order.id}`)).body;
     expect(order.status).toBe('paid');
     expect(catalog[0].stock).toBe(7);
     expect(catalog[1]).toMatchObject({ stock: 1, in_stock: true });
@@ -68,16 +69,16 @@ describe('simulated payment', () => {
 
   it('keeps the order out of the recommendation history without consent', async () => {
     const { app, reco } = setup();
-    const { body } = await request(app).post('/api/orders').send(cart);
-    await request(app).post(`/api/payments/simulated/${body.order.id}`).send({ outcome: 'succeeded' });
+    const { body } = await (await as(app)).post('/api/orders').send(cart);
+    await (await as(app)).post(`/api/payments/simulated/${body.order.id}`).send({ outcome: 'succeeded' });
     expect(reco.sendEvents).not.toHaveBeenCalled();
   });
 
   it('records a failed payment without touching the stock', async () => {
     const { app, catalog } = setup();
-    const { body } = await request(app).post('/api/orders').send(cart);
-    await request(app).post(`/api/payments/simulated/${body.order.id}`).send({ outcome: 'failed' });
-    expect((await request(app).get(`/api/orders/${body.order.id}`)).body).toMatchObject({ status: 'payment_failed', failure: 'payment_failed' });
+    const { body } = await (await as(app)).post('/api/orders').send(cart);
+    await (await as(app)).post(`/api/payments/simulated/${body.order.id}`).send({ outcome: 'failed' });
+    expect((await (await as(app)).get(`/api/orders/${body.order.id}`)).body).toMatchObject({ status: 'payment_failed', failure: 'payment_failed' });
     expect(catalog[0].stock).toBe(10);
   });
 
@@ -108,51 +109,51 @@ describe('Stripe in test mode', () => {
 
   it('opens a Stripe Checkout page with the order lines in euro cents', async () => {
     const { app, create } = stripeSetup();
-    const response = await request(app).post('/api/orders').send(cart);
+    const response = await (await as(app)).post('/api/orders').send(cart);
     expect(response.body.checkout_url).toBe('https://checkout.stripe.com/c/pay/cs_test_1');
     const session = create.mock.calls[0][0];
     expect(session.metadata.order_id).toBe(response.body.order.id);
     expect(session.line_items[0]).toEqual({ quantity: 3, price_data: { currency: 'eur', unit_amount: 173, product_data: { name: 'Coral Bay Gourmet Baguette 1 piece' } } });
     expect(session.success_url).toBe(`http://localhost:5173/orders/${response.body.order.id}?checkout=success`);
-    expect((await request(app).post(`/api/payments/simulated/${response.body.order.id}`)).status).toBe(404);
+    expect((await (await as(app)).post(`/api/payments/simulated/${response.body.order.id}`)).status).toBe(404);
   });
 
   it('accepts a signed webhook and confirms the order once', async () => {
     const { app } = stripeSetup();
-    const { body } = await request(app).post('/api/orders').send(cart);
+    const { body } = await (await as(app)).post('/api/orders').send(cart);
     const event = { id: 'evt_test_1', type: 'checkout.session.completed', data: { object: { metadata: { order_id: body.order.id }, payment_status: 'paid' } } };
     const { payload, header } = signed(event);
-    const send = () => request(app).post('/webhooks/stripe').set('Content-Type', 'application/json').set('Stripe-Signature', header).send(payload);
+    const send = async () => (await as(app)).post('/webhooks/stripe').set('Content-Type', 'application/json').set('Stripe-Signature', header).send(payload);
     expect((await send()).body).toMatchObject({ received: true, duplicate: false });
     expect((await send()).body).toMatchObject({ received: true, duplicate: true });
-    expect((await request(app).get(`/api/orders/${body.order.id}`)).body.status).toBe('paid');
+    expect((await (await as(app)).get(`/api/orders/${body.order.id}`)).body.status).toBe('paid');
   });
 
   it('refuses a webhook with a wrong signature', async () => {
     const { app } = stripeSetup();
-    const { body } = await request(app).post('/api/orders').send(cart);
+    const { body } = await (await as(app)).post('/api/orders').send(cart);
     const event = { id: 'evt_test_2', type: 'checkout.session.completed', data: { object: { metadata: { order_id: body.order.id }, payment_status: 'paid' } } };
     const { payload } = signed(event);
     const forged = stripe.webhooks.generateTestHeaderString({ payload, secret: 'whsec_wrong' });
-    const response = await request(app).post('/webhooks/stripe').set('Content-Type', 'application/json').set('Stripe-Signature', forged).send(payload);
+    const response = await (await as(app)).post('/webhooks/stripe').set('Content-Type', 'application/json').set('Stripe-Signature', forged).send(payload);
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('invalid_signature');
-    expect((await request(app).get(`/api/orders/${body.order.id}`)).body.status).toBe('pending_payment');
+    expect((await (await as(app)).get(`/api/orders/${body.order.id}`)).body.status).toBe('pending_payment');
   });
 
   it('marks an expired checkout as failed, and refuses webhooks when Stripe is off', async () => {
     const { app } = stripeSetup();
-    const { body } = await request(app).post('/api/orders').send(cart);
+    const { body } = await (await as(app)).post('/api/orders').send(cart);
     const { payload, header } = signed({ id: 'evt_test_3', type: 'checkout.session.expired', data: { object: { metadata: { order_id: body.order.id } } } });
-    await request(app).post('/webhooks/stripe').set('Content-Type', 'application/json').set('Stripe-Signature', header).send(payload);
-    expect((await request(app).get(`/api/orders/${body.order.id}`)).body).toMatchObject({ status: 'payment_failed', failure: 'expired' });
+    await (await as(app)).post('/webhooks/stripe').set('Content-Type', 'application/json').set('Stripe-Signature', header).send(payload);
+    expect((await (await as(app)).get(`/api/orders/${body.order.id}`)).body).toMatchObject({ status: 'payment_failed', failure: 'expired' });
     expect((await request(setup().app).post('/webhooks/stripe').send('{}')).status).toBe(503);
   });
 
   it('reports a payment page that cannot be opened', async () => {
     const client = { checkout: { sessions: { create: vi.fn().mockRejectedValue(new Error('network')) } }, webhooks: stripe.webhooks };
     const { app } = setup({ stripe: { client, webhookSecret } });
-    const response = await request(app).post('/api/orders').send(cart);
+    const response = await (await as(app)).post('/api/orders').send(cart);
     expect(response.status).toBe(502);
     expect(response.body.error.code).toBe('payment_unavailable');
   });
@@ -196,23 +197,23 @@ describe('event collection', () => {
 describe('back-office summary', () => {
   it('counts sales, villagers, the data flow and suggestions, with or without simulated traffic', async () => {
     const { app } = setup();
-    const real = await request(app).post('/api/orders').send(cart);
-    await request(app).post(`/api/payments/simulated/${real.body.order.id}`).send({ outcome: 'succeeded' });
-    const fake = await request(app).post('/api/orders').send({ ...cart, items: [{ product_id: 'FS-0001', quantity: 1 }], simulated: true });
-    await request(app).post(`/api/payments/simulated/${fake.body.order.id}`).send({ outcome: 'succeeded' });
-    await request(app).post('/api/events').send({ events: [
+    const real = await (await as(app)).post('/api/orders').send(cart);
+    await (await as(app)).post(`/api/payments/simulated/${real.body.order.id}`).send({ outcome: 'succeeded' });
+    const fake = await (await as(app, 'staff')).post('/api/orders').send({ ...cart, items: [{ product_id: 'FS-0001', quantity: 1 }], simulated: true });
+    await (await as(app, 'staff')).post(`/api/payments/simulated/${fake.body.order.id}`).send({ outcome: 'succeeded' });
+    await (await as(app)).post('/api/events').send({ events: [
       { event_id: 'x1', type: 'recommendation_shown', user_id: 'V-0003', product_id: 'FS-0001', feature: 'usual', timestamp: '2026-12-05T10:00:00Z' },
       { event_id: 'x2', type: 'recommendation_clicked', user_id: 'V-0003', product_id: 'FS-0001', feature: 'usual', timestamp: '2026-12-05T10:00:01Z' },
     ] });
-    await request(app).put('/api/villagers/V-0003/preferences').send({ allergens: ['milk'] });
+    await (await as(app)).put('/api/villagers/V-0003/preferences').send({ allergens: ['milk'] });
 
-    const all = (await request(app).get('/api/backoffice/summary')).body;
+    const all = (await (await as(app, 'staff')).get('/api/backoffice/summary')).body;
     expect(all.sales).toMatchObject({ paid_orders: 2, revenue_bells: 769 + 173 });
     expect(all.sales.top_products[0]).toEqual({ name: 'Coral Bay Gourmet Baguette 1 piece', quantity: 4 });
     expect(all.recommendations.by_feature).toEqual([{ feature: 'usual', shown: 1, clicked: 1, dismissed: 0, added: 0, click_rate: 100 }]);
     expect(all.data_flow.payment_provider).toBe('simulated');
 
-    const real_only = (await request(app).get('/api/backoffice/summary?simulated=exclude')).body;
+    const real_only = (await (await as(app, 'staff')).get('/api/backoffice/summary?simulated=exclude')).body;
     expect(real_only.sales).toMatchObject({ paid_orders: 1, revenue_bells: 769 });
   });
 });

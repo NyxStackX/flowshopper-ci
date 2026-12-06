@@ -67,11 +67,11 @@ const PROMISES = [
 ];
 
 export default function Home() {
-  const { villagerId, profile, setConsent } = useVillager();
+  const { villagerId, signedIn, profile, setConsent } = useVillager();
   const cart = useCart();
   const navigate = useNavigate();
   const { state } = useLocation();
-  const personal = profile.consents.personalization;
+  const personal = signedIn && profile.consents.personalization;
   const [usualMessage, setUsualMessage] = useState('');
   // Popular is not personalized: the villager id only applies their declared allergens and diets.
   const [popular] = useRecommendations('popular', { user_id: villagerId, k: 5 });
@@ -97,7 +97,7 @@ export default function Home() {
       <section aria-labelledby="welcome" className="hero">
         <div className="container hero__inner">
           <div className="hero__text">
-            <p className="pill"><Icon name="Basket" size={16} weight="bold" />Connecté en tant que {villagerId}</p>
+            {signedIn && <p className="pill"><Icon name="Basket" size={16} weight="bold" />Connecté en tant que {villagerId}</p>}
             <h1 id="welcome" className="hero__title">Vos courses de la semaine, prêtes en un geste</h1>
             <p className="hero__lead">Ajoutez vos produits habituels d'un coup, changez ce que vous voulez, puis payez. Frais de l'île, chaque semaine.</p>
             <div className="row">
@@ -118,7 +118,20 @@ export default function Home() {
         <div className="container"><p role="status" className="notice">{state.notice}</p></div>
       )}
 
-      {!profile.onboarded && (
+      {!signedIn && (
+        <section aria-labelledby="signin-title" className="container">
+          <div className="first-visit">
+            <span className="aisle-art art--lilac" aria-hidden="true"><Icon name="User" size={34} weight="duotone" className="art__icon" /></span>
+            <div>
+              <h2 id="signin-title" className="first-visit__title">Retrouvez vos produits habituels</h2>
+              <p>Connectez-vous ou créez un compte pour vos suggestions, votre panier habituel et vos allergies.</p>
+            </div>
+            <Link to="/connexion" className="button button--dark">Se connecter</Link>
+          </div>
+        </section>
+      )}
+
+      {signedIn && !profile.onboarded && (
         <section aria-labelledby="first-visit-title" className="container">
           <div className="first-visit">
             <span className="aisle-art art--mint" aria-hidden="true"><Icon name="HandHeart" size={34} weight="duotone" className="art__icon" /></span>
@@ -131,7 +144,7 @@ export default function Home() {
         </section>
       )}
 
-      {!personal && (
+      {signedIn && !personal && (
         <section aria-labelledby="consent-title" className="container">
           <div className="consent-banner">
             <span className="consent-banner__icon"><Icon name="Sparkle" size={26} weight="duotone" /></span>

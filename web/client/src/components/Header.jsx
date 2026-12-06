@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCart } from '../state/cart.jsx';
+import { useVillager } from '../state/villager.jsx';
 import { Icon } from '../visual.jsx';
 import { aisleName } from '../fr.js';
 
@@ -31,6 +32,7 @@ function AnnouncementBar() {
 
 export default function Header() {
   const { count } = useCart();
+  const { signedIn } = useVillager();
   const navigate = useNavigate();
   const [params] = useSearchParams();
 
@@ -55,8 +57,8 @@ export default function Header() {
             </button>
           </form>
           <nav aria-label="Compte" className="header__nav">
-            <NavLink to="/account" className="header__link">
-              <Icon name="User" size={22} /><span className="header__label">Mon compte</span>
+            <NavLink to={signedIn ? '/account' : '/connexion'} className="header__link">
+              <Icon name="User" size={22} /><span className="header__label">{signedIn ? 'Mon compte' : 'Se connecter'}</span>
             </NavLink>
             <NavLink to="/cart" className="header__link cart-link">
               <span className="cart-link__icon">

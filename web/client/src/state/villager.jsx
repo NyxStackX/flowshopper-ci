@@ -1,12 +1,13 @@
 // Who is shopping, with what they declared and agreed to.
-// Temporary: the villager is picked in the footer until the real sign-in exists
-// (server and sign-in are another member's part). Only what the villager declares is kept.
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+// The session comes from the server (an httpOnly cookie, see server/auth.js). Signed out,
+// the visitor can browse and fill a cart; paying and personal pages need an account.
+// Only what the villager declares is kept.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { authRequest, fetchSession } from '../api.js';
 import { load, save } from './storage.js';
 
 const VillagerContext = createContext(null);
-
-export const DEMO_VILLAGERS = ['V-0001', 'V-0002', 'V-0003', 'V-0004', 'V-0005'];
+const SIGNED_OUT = { status: 'ready', villagerId: null, role: null, demo: false };
 
 export const EMPTY_PROFILE = {
   // false until the villager has been through the first visit (or skipped it).
@@ -28,19 +29,44 @@ function withDefaults(profile) {
   };
 }
 
-export function VillagerProvider({ children }) {
-  const [villagerId, setVillagerId] = useState(() => load('fs.villager', 'V-0003'));
-  const [profile, setProfile] = useState(() => withDefaults(load(`fs.profile.${villagerId}`, EMPTY_PROFILE)));
+// initialSession lets tests start signed in without a server.
+export function VillagerProvider({ children, initialSession }) {
+  const [session, setSession] = useState(() => (initialSession
+    ? { status: 'ready', demo: false, role: 'villager', ...initialSession }
+    : { ...SIGNED_OUT, status: 'loading' }));
+  const villagerId = session.villagerId;
+  const key = `fs.profile.${villagerId || 'guest'}`;
+  const [profile, setProfile] = useState(() => withDefaults(load(key, EMPTY_PROFILE)));
 
-  useEffect(() => { save('fs.villager', villagerId); }, [villagerId]);
-  useEffect(() => { save(`fs.profile.${villagerId}`, profile); }, [villagerId, profile]);
+  useEffect(() => {
+    if (initialSession) return;
+    fetchSession()
+      .then((me) => setSession({ status: 'ready', villagerId: me.villager_id, role: me.role, demo: me.demo_sign_in }))
+      .catch(() => setSession(SIGNED_OUT));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The profile follows the account.
+  useEffect(() => { setProfile(withDefaults(load(key, EMPTY_PROFILE))); }, [key]);
+  useEffect(() => { save(key, profile); }, [key, profile]);
+
+  const start = useCallback((me) => {
+    setSession((current) => ({ ...current, status: 'ready', villagerId: me.villager_id, role: me.role }));
+    return me;
+  }, []);
 
   const value = useMemo(() => ({
     villagerId,
+    role: session.role,
+    signedIn: Boolean(villagerId),
+    sessionReady: session.status === 'ready',
+    demoSignIn: session.demo,
     profile,
-    switchVillager(id) {
-      setVillagerId(id);
-      setProfile(withDefaults(load(`fs.profile.${id}`, EMPTY_PROFILE)));
+    signIn: (id, password) => authRequest('/api/auth/login', { villager_id: id, password }).then(start),
+    register: (password) => authRequest('/api/auth/register', { password }).then(start),
+    staffSignIn: (password) => authRequest('/api/auth/staff', { password }).then(start),
+    async signOut() {
+      await authRequest('/api/auth/logout', {}).catch(() => {});
+      setSession((current) => ({ ...current, villagerId: null, role: null }));
     },
     updateProfile(change) {
       setProfile((current) => ({ ...current, ...change }));
@@ -55,7 +81,7 @@ export function VillagerProvider({ children }) {
     resetProfile() {
       setProfile(EMPTY_PROFILE);
     },
-  }), [villagerId, profile]);
+  }), [villagerId, session, profile, start]);
 
   return <VillagerContext.Provider value={value}>{children}</VillagerContext.Provider>;
 }

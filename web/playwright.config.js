@@ -12,7 +12,10 @@ const executablePath = process.env.PW_CHROMIUM_PATH || undefined;
 
 // Test servers keep their data in memory and always use the test payment page,
 // whatever the developer's .env says.
-const TEST_SERVER_ENV = { DATA_FILE: '', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '' };
+const TEST_SERVER_ENV = {
+  DATA_FILE: '', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '',
+  DEMO_PASSWORD: 'flowshopper', BACKOFFICE_PASSWORD: 'test-backoffice', SESSION_SECRET: 'e2e-session-secret',
+};
 
 export default defineConfig({
   testDir: 'tests/e2e',

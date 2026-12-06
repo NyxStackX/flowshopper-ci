@@ -1,5 +1,6 @@
 // The cart of the villager who is shopping. Only the villager's own actions change it.
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+// Signed out, the cart is kept as a guest cart, and joins the villager's cart at sign-in.
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { load, save } from './storage.js';
 import { useVillager } from './villager.jsx';
 
@@ -7,10 +8,26 @@ const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
   const { villagerId } = useVillager();
-  const [lines, setLines] = useState(() => load(`fs.cart.${villagerId}`, []));
+  const key = `fs.cart.${villagerId || 'guest'}`;
+  const [lines, setLines] = useState(() => load(key, []));
+  const previous = useRef(villagerId);
 
-  useEffect(() => { setLines(load(`fs.cart.${villagerId}`, [])); }, [villagerId]);
-  useEffect(() => { save(`fs.cart.${villagerId}`, lines); }, [villagerId, lines]);
+  useEffect(() => {
+    let next = load(key, []);
+    if (!previous.current && villagerId) {
+      // Signing in: what was put in the cart before joins the villager's cart.
+      for (const line of load('fs.cart.guest', [])) {
+        const existing = next.find((item) => item.product.id === line.product.id);
+        next = existing
+          ? next.map((item) => (item === existing ? { ...item, quantity: item.quantity + line.quantity } : item))
+          : [...next, line];
+      }
+      save('fs.cart.guest', []);
+    }
+    previous.current = villagerId;
+    setLines(next);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { save(key, lines); }, [key, lines]);
 
   const value = useMemo(() => {
     const count = lines.reduce((sum, line) => sum + line.quantity, 0);

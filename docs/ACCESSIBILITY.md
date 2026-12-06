@@ -86,4 +86,4 @@ To be written with the back-office (server member): charts with an equivalent ta
 
 - axe-core finds about a third of accessibility problems; the screen reader journeys above cover the rest.
 - Product pictures are drawings chosen from the product name. They carry no information that is not also written.
-- The demo sign-in list in the footer is temporary and will be replaced by the real sign-in.
+- The sign-in uses a villager id rather than an e-mail address, as the provided data has no e-mail; the id is shown in full when an account is created.
