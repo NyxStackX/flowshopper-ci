@@ -47,17 +47,14 @@ From a fresh clone:
 git clone <repository-url> flowshopper
 cd flowshopper
 
-# Configuration (see section 4)
 cp .env.example .env
 
-# Recommendation system
 cd reco
 python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate        
 pip install -r requirements.txt
 cd ..
 
-# Site, back-office and server
 cd web
 npm install
 cd ..
@@ -74,7 +71,7 @@ Model weights are not committed to the repository (they are listed in `.gitignor
 They are rebuilt from the provided CSV files with a single command, run from `reco/`:
 
 ```bash
-python scripts/train.py          # (not implemented yet)
+python scripts/train.py          
 ```
 
 The trained files are written to `reco/models/`. Training and evaluation protocol:
@@ -116,10 +113,8 @@ meant to keep working without suggestions.
 ## 6. Tests
 
 ```bash
-# Recommendation system (allergen filter, cold start)
 cd reco && source .venv/bin/activate && pytest
 
-# Site: unit tests and end-to-end tests (placeholders for now)
 cd web && npm run test:unit
 cd web && npm run test:e2e
 ```
