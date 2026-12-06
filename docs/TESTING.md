@@ -20,11 +20,16 @@ Tool: Vitest, with Testing Library and jsdom for the screens, and supertest for 
 web/tests/unit/server/catalog.test.js     reading the catalog CSV, unknown allergens kept as null
 web/tests/unit/server/app.test.js         store API: products, search, aisles, suggestions, events,
                                           preferences and erasure, with checks on every value
+web/tests/unit/server/auth.test.js        sign-in, account creation, password change, guessing limit,
+                                          access rules of every personal route and live channel
+web/tests/unit/server/checkout.test.js    orders, simulated and Stripe payment, signed webhooks, duplicates,
+                                          event collection with retries, back-office figures, live updates
 web/tests/unit/server/reco.test.js        client of the recommendation API: answers, 422, errors,
                                           time limit, preferences, erasure
 web/tests/unit/client/store.test.jsx      product card, home, cart, search, product page warnings
 web/tests/unit/client/app.test.jsx        navigation, header cart count, consents, sign-in, account creation
 web/tests/unit/client/preferences.test.jsx first visit, account, display needs, My data
+web/tests/unit/client/checkout.test.jsx    payment, order page, back-office and its sign-in, event queue
 ```
 
 The recommendation system is replaced by a fake in these tests, so each case (answer, empty answer, error, no answer) is checked on purpose.
@@ -48,10 +53,13 @@ Journeys covered:
 5. Larger text and larger buttons applied to the whole store.
 6. "My data": save a preference, see it, erase everything after a confirmation.
 7. Without the recommendation system: suggestion rows disappear, one message is shown, the rest works.
+8. A visitor fills a cart signed out, signs in to pay, pays on the test payment page, and sees the order confirmed live.
+9. A declined card keeps the cart.
+10. The back-office asks for its password, then shows a new order from another browser without reloading.
 
 ## 4. Accessibility checks
 
-axe-core runs inside the end-to-end tests on the home page (with suggestions), an aisle, a product page, the cart, the first visit, the account and "My data", on desktop and phone screens. Rules checked: WCAG 2.0, 2.1 and 2.2, levels A and AA. A single violation fails the test.
+axe-core runs inside the end-to-end tests on the home page (with suggestions), an aisle, a product page, the cart, the sign-in page, the test payment page, the order page, the first visit, the account, "My data", the back-office sign-in and its four views, on desktop and phone screens. Rules checked: WCAG 2.0, 2.1 and 2.2, levels A and AA. A single violation fails the test.
 
 Manual checks are described in `docs/ACCESSIBILITY.md`.
 
@@ -62,10 +70,10 @@ Threshold: at least 60 % of lines, statements, functions and branches, set in `w
 Current coverage of the web part (unit tests only):
 
 ```
-Lines        92.8 %
-Statements   90.7 %
-Functions    90.6 %
-Branches     76.5 %
+Lines        91.1 %
+Statements   88.4 %
+Functions    87.9 %
+Branches     77.5 %
 ```
 
 The HTML report is written to `web/coverage/` and kept as a CI artifact for 7 days.
