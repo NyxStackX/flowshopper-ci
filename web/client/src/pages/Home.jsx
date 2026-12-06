@@ -173,6 +173,14 @@ export default function Home() {
           <Suggestions feature="usual" title="Vos produits habituels" tone="lilac"
             subtitle="Ce que vous achetez le plus, commandes récentes en premier"
             params={{ user_id: villagerId, k: 6 }} />
+          <Suggestions feature="picked_for_you" title="Choisis pour vous" tone="mint"
+            subtitle="Des produits que vous n'avez pas encore essayés, proches de ce que vous aimez"
+            params={{ user_id: villagerId, k: 6 }}
+            fallback={(
+              <Suggestions feature="cold_start" title="Pour bien commencer" tone="mint"
+                subtitle="Les favoris de l'île, dans les rayons que vous préférez"
+                params={{ user_id: villagerId, k: 6 }} />
+            )} />
         </>
       )}
 

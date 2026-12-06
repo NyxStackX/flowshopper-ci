@@ -87,7 +87,7 @@ def _histories(train):
 class BuyAgain:
     """Buy it again: estimator in {"logreg", "rf", "hgb"}."""
 
-    def __init__(self, estimator="hgb", n_targets=8, min_proba=0.0, seed=0):
+    def __init__(self, estimator="rf", n_targets=8, min_proba=0.5, seed=0):
         self.estimator = estimator
         self.n_targets = n_targets
         self.min_proba = min_proba

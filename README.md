@@ -26,12 +26,12 @@ Everything runs locally. No external AI service is used; the only external servi
 payment provider, in test mode.
 
 > **Current status**: everything in the subject runs. The recommendation API serves "Popular on the
-> island", "Your usual products" and "Don't forget" (buy it again), with the allergen and diet filter,
-> villagers, stock and events. The store (in French) has sign-in, search, product pages, a cart,
-> suggestions with their reason, first visit, declared preferences, "My data", payment through Stripe
-> in test mode, live order confirmation, a live back-office and a traffic simulator, and keeps working
-> without suggestions. Similar products, picked for you and cold start are not served yet by the
-> recommendation API.
+> island", "Your usual products", "Don't forget" (buy it again), "Similar products", "Picked for you"
+> and "Cold start", with the allergen and diet filter, villagers, stock and events. The store (in
+> French) has sign-in, search, product pages, a cart, suggestions with their reason, first visit,
+> declared preferences, "My data", payment through Stripe in test mode, live order confirmation, a
+> live back-office and two traffic simulators, and keeps working without suggestions. Search
+> reordering is not served yet.
 
 ## 2. Prerequisites
 
@@ -51,17 +51,14 @@ From a fresh clone:
 git clone <repository-url> flowshopper
 cd flowshopper
 
-# Configuration (see section 4)
 cp .env.example .env
 
-# Recommendation system
 cd reco
 python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate        
 pip install -r requirements.txt
 cd ..
 
-# Site, back-office and server
 cd web
 npm install
 cd ..
@@ -75,11 +72,15 @@ The catalog, the purchase history and the villagers are provided as CSV files, c
 
 ### Obtaining the models
 
-No model file is needed: when the API starts, it computes "Popular" and "Usual" and trains
-"Buy it again" from the CSV files (about 12 seconds). Model weights are never committed.
+No model file is needed: when the API starts, it computes "Popular" and "Usual", trains
+"Buy it again" and builds the content index of the three other features from the CSV files
+(about 15 seconds). Model weights are never committed.
 
-Evaluation protocol and results, from `reco/`: `python scripts/evaluate_feature1.py` and
-`python scripts/evaluate_feature2.py`, see [reco/docs/MODEL_COMPARISON.md](reco/docs/MODEL_COMPARISON.md).
+Evaluation protocol and results, from `reco/`: `python scripts/evaluate_feature1.py`,
+`python scripts/evaluate_feature2.py`, `python scripts/evaluate_similar.py`,
+`python scripts/evaluate_feature4.py` and `python scripts/evaluate_feature5.py`, see
+[reco/docs/MODEL_COMPARISON.md](reco/docs/MODEL_COMPARISON.md). "Similar products", "Picked for
+you" and "Cold start" are also computed at start-up.
 
 ## 4. Configuration
 
@@ -131,13 +132,16 @@ meant to keep working without suggestions.
 # Recommendation system (filter, features, API, cold start, mock alignment)
 cd reco && source .venv/bin/activate && pytest --cov=src --cov-fail-under=60
 
+# Session generator of the AI team
+python -m pytest simulator/tests/ -v
+
 # Site: unit tests, then end-to-end and accessibility tests (see docs/TESTING.md)
 cd web && npm run test:unit
 cd web && npm run test:e2e
 ```
 
-The `reco` tests pass (35 tests, 92 % coverage) and use small fictitious datasets, so they
-do not need the CSV files. The `web` tests (99 unit tests, 47 end-to-end and accessibility tests)
+The `reco` tests pass (63 tests, 92 % coverage) and use small fictitious datasets, so they
+do not need the CSV files. The `web` tests (102 unit tests, 47 end-to-end and accessibility tests)
 are described in `docs/TESTING.md`. Both suites run on every push through `.github/workflows/ci.yml`,
 and the 60 % coverage threshold is enforced on both.
 

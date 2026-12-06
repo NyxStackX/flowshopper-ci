@@ -177,6 +177,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .showcase--lilac .showcase__panel { background: #ece6ff; border-color: #ddd3fb; }
 .showcase--peach .showcase__panel { background: #ffe8d4; border-color: #f7d2b3; }
+.showcase--mint .showcase__panel { background: #dcf3e4; border-color: #c2e6cf; }
 .showcase__title {
   margin: 0; font-size: clamp(2.6rem, 4.6vw, 4.2rem); font-weight: 800; font-stretch: 75%;
   line-height: 0.9; text-transform: uppercase; letter-spacing: -0.015em;

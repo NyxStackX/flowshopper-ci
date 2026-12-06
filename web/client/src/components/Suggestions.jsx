@@ -34,7 +34,7 @@ export function recommendationEvent(type, villagerId, feature, productId) {
   };
 }
 
-export default function Suggestions({ feature, title, subtitle, params, limit = 6, enabled = true, headingLevel = 2, tone = 'cream' }) {
+export default function Suggestions({ feature, title, subtitle, params, limit = 6, enabled = true, headingLevel = 2, tone = 'cream', fallback = null }) {
   const { villagerId, profile } = useVillager();
   const [state, setState] = useRecommendations(feature, params, enabled);
   const shown = state.items.slice(0, profile.display.fewerSuggestions ? 3 : limit);
@@ -48,7 +48,9 @@ export default function Suggestions({ feature, title, subtitle, params, limit = 
     }
   }, [shownIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (state.status !== 'ready' || shown.length === 0) return null;
+  // A feature that has nothing for this villager (no history yet) can hand over to another one.
+  if (state.status === 'ready' && shown.length === 0) return fallback;
+  if (state.status !== 'ready') return null;
   const Heading = `h${headingLevel}`;
 
   function dismiss(productId) {

@@ -2,12 +2,13 @@
 
 ## 1. Version
 
-Current version: **0.3.0** - 2026-11-25
+Current version: **0.4.0** - 2026-12-06
 
 The version is also returned by the API in the `X-Contract-Version` header and by `GET /health`.
 
 ## 2. Changelog
 
+- **0.4.0** - 2026-12-06 - Similar products, picked for you and cold start served with the same format as the other features; WebSocket channels of the site (section 7). Agreed in DECISIONS.md, entry of 2026-12-06 "Loris's new features in the contract API".
 - **0.3.0** - 2026-11-25 - "Buy it again" route, `score` removed from items, new errors `feature_unavailable` and `model_not_trained_for_villager`. Agreed in DECISIONS.md, entry of 2026-11-25 "Merge of the two feature 1 implementations".
 - **0.2.0** - 2026-11-25 - First usable API: popular and usual products, villagers, stock, events, error format. Agreed in DECISIONS.md, entries of 2026-11-25 ("Recommendation API format", "Empty allergen field means unknown").
 - **0.1.0** - 2026-11-24 - Initial skeleton. No DECISIONS.md entry.
@@ -128,9 +129,43 @@ GET /v1/recommendations/buy_again?user_id=V-0003&k=5
 - Errors: `400 invalid_parameter`, `404 unknown_villager`, `422 not_enough_history` (no order yet), `422 model_not_trained_for_villager` (first orders placed after the last training), `503 feature_unavailable`.
 - Expected response time: under 100 ms (measured median 2.5 ms, p95 3.2 ms; probabilities are computed when the service starts).
 
-### Features planned for the next versions
+### Similar products
 
-Similar products, picked for you, cold start and search reordering are not served yet. Their routes will follow the same format: `GET /v1/recommendations/<feature>`, same item fields, same errors. They are added in a later version of this contract.
+```
+GET /v1/recommendations/similar?product_id=FS-0016&user_id=V-0003&k=5
+```
+
+- `user_id` is optional. With it, the villager's declared allergens, diets and dismissed suggestions are applied, so the list can be used as "Replace with..." for a product they cannot take.
+- Response: `{ "feature": "similar", "product_id": "FS-0016", "user_id": "V-0003", "items": [...] }`
+- Reason: what the two products share and how they differ, for example `Same kind of product (Bakery), cheaper (-12% per kg), same Nutri-Score B`.
+- The product itself and its other sizes are never returned; out-of-stock products are never returned.
+- Errors: `400 invalid_parameter`, `404 unknown_product`, `404 unknown_villager`, `503 feature_unavailable`.
+
+### Picked for you
+
+```
+GET /v1/recommendations/picked_for_you?user_id=V-0003&k=5
+```
+
+- Products the villager has not bought yet, close to what they buy (item-based nearest neighbours on the orders, completed by content similarity).
+- Response: `{ "feature": "picked_for_you", "user_id": "V-0003", "items": [...] }`
+- Reason: `Villagers who buy croissants also buy this`, or `Similar to Golden apples, which you buy`.
+- Errors: `400 invalid_parameter`, `404 unknown_villager`, `422 not_enough_history` (no order yet: use cold start), `503 feature_unavailable`.
+
+### Cold start
+
+```
+GET /v1/recommendations/cold_start?user_id=V-1001&k=5
+```
+
+- For a villager with little or no history: the island's popularity, raised in the aisles they declared as favourites (`favorite_categories`, section 6), then blended with their own history as orders come.
+- Response: `{ "feature": "cold_start", "user_id": "V-1001", "items": [...] }`
+- Reason: `Popular on the island, in Bakery, which you said you like`, `Popular on the island`, or `You bought it in 2 of your 3 orders`.
+- Errors: `400 invalid_parameter`, `404 unknown_villager`, `503 feature_unavailable`.
+
+### Planned
+
+Search reordering is not served yet. Its route will follow the same format: `GET /v1/recommendations/search`, same item fields, same errors.
 
 ### Events
 
@@ -189,7 +224,7 @@ DELETE /v1/villagers/V-0003
 
 In version 0.3.0, the recommendation service does not use WebSockets: the site pushes stock changes with `POST /v1/stock` and fetches fresh suggestions with the routes of section 5.
 
-The WebSocket channels between the site server and the browsers are defined by the Web team (added on 2026-12-06; no change to the recommendation API, so the version stays 0.3.0).
+The WebSocket channels between the site server and the browsers are defined by the Web team (added in version 0.4.0).
 
 - **Address**: `/ws` on the site server (`SITE_PORT`), same origin as the store.
 - **Subscribing**: the browser sends `{ "type": "subscribe", "channels": ["order:O-...", "stock", "backoffice"] }` and receives `{ "channel": null, "type": "subscribed", "data": { "channels": [...] } }` with the channels it was allowed to join.

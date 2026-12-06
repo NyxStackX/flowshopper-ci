@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import App from '../../../client/src/App.jsx';
 import { fakeFetch, renderInStore } from './render.jsx';
+import { reasonFr } from '../../../client/src/fr.js';
 
 const products = [
   { id: 'FS-0001', name: 'Coral Bay Gourmet Baguette 1 piece', brand: 'Coral Bay Gourmet', subcategory: 'Bakery',
@@ -100,5 +101,18 @@ describe('App', () => {
   it('shows a page for unknown addresses', () => {
     renderInStore(<App />, { route: '/nowhere' });
     expect(screen.getByRole('heading', { name: 'Page introuvable' })).toBeTruthy();
+  });
+});
+
+describe('reasons of the recommendation system in French', () => {
+  it('translates "Similar products" reasons fact by fact', () => {
+    expect(reasonFr('Same kind of product (Bakery), both organic, vegan, cheaper (-12% per kg), better Nutri-Score (B instead of C)'))
+      .toBe('Même type de produit (Boulangerie), tous deux bio, végan, moins cher (−12 % le kg), meilleur Nutri-Score (B au lieu de C)');
+    expect(reasonFr('Same aisle (Food), about the same price, same Nutri-Score A')).toBe('Même rayon (Alimentation), à peu près le même prix, même Nutri-Score A');
+  });
+  it('translates "Picked for you" and "Cold start" reasons, and leaves unknown ones as they came', () => {
+    expect(reasonFr('villagers who buy your usual Croissants also buy this')).toBe('Les villageois qui achètent Croissants, comme vous, achètent aussi ceci');
+    expect(reasonFr('you bought it in 2 of your 3 orders')).toBe('Acheté dans 2 de vos 3 commandes');
+    expect(reasonFr('Something new')).toBe('Something new');
   });
 });

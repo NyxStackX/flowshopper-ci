@@ -44,7 +44,7 @@ def _path(data_dir, name):
     return path
 
 
-def load_catalog(data_dir=DATA_DIR):
+def load_catalog(data_dir=DATA_DIR, unknown_policy=None):
     """Catalog with 'allergens' as a frozenset (None when unknown) and 'labels' as a frozenset."""
     df = pd.read_csv(_path(data_dir, CATALOG_FILE), keep_default_na=False)
     df["allergens"] = df["allergens"].map(parse_allergens)
@@ -71,6 +71,16 @@ def catalog_allergens(catalog):
 def declared_allergens(users):
     """user id -> frozenset of allergens the villager declared (and nothing else)."""
     return dict(zip(users["user_id"], users["declared_allergens"]))
+
+
+def declared_diets(users):
+    """user id -> frozenset of diets the villager declared (and nothing else)."""
+    return dict(zip(users["user_id"], users["declared_diets"]))
+
+
+def catalog_diet_info(catalog):
+    """product id -> (category, labels)."""
+    return dict(zip(catalog["id"], zip(catalog["category"], catalog["labels"])))
 
 
 @dataclass

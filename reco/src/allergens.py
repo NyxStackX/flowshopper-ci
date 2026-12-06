@@ -10,6 +10,8 @@ Only what the villager declared is used. Nothing is inferred from purchases.
 from src.data import _split, parse_allergens
 
 EDIBLE_CATEGORIES = {"Food", "Beverages", "Baby"}
+# Name used by the similar, picked-for-you and cold-start features.
+INGESTIBLE_CATEGORIES = frozenset(EDIBLE_CATEGORIES)
 
 # Diet -> labels accepted as proof that an edible product fits it.
 DIET_LABELS = {
@@ -52,6 +54,11 @@ def fits_diets(category, labels, declared_diets):
         return True
     labels = labels if isinstance(labels, (set, frozenset)) else _split(labels)
     return all(labels & DIET_LABELS.get(diet, {diet}) for diet in diets)
+
+
+def respects_diets(category, labels, declared_diets):
+    """Same rule as fits_diets, under the name the newer features use."""
+    return fits_diets(category, labels, declared_diets)
 
 
 def exclusion_reason(product, villager):

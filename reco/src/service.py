@@ -3,12 +3,19 @@
 The API (src/api.py) is a thin layer over this class, so the same logic is tested
 without HTTP.
 """
+import logging
 import time
+
+import pandas as pd
 
 from src import data as data_module
 from src.allergens import exclusion_reason
 from src.features.buy_again import BuyAgain
+from src.features.cold_start import ColdStart
+from src.features.picked_for_you import ContentIndex, PickedForYou
 from src.features.popular_usual import Popular, Usual
+
+log = logging.getLogger(__name__)
 
 MAX_K = 10
 DEFAULT_K = 5
@@ -36,7 +43,7 @@ class ServiceError(Exception):
 
 
 class RecommendationService:
-    def __init__(self, dataset=None, buy_again=True):
+    def __init__(self, dataset=None, buy_again=True, content_features=True):
         started = time.perf_counter()
         self.dataset = dataset or data_module.load()
         self.catalog = self.dataset.catalog
@@ -48,12 +55,32 @@ class RecommendationService:
         if buy_again:
             self.buy_again = BuyAgain("hgb", min_proba=BUY_AGAIN_MIN_PROBA).fit(
                 orders, self.catalog.reset_index(drop=True))
+        # Similar products, picked for you and cold start (content-based, see DECISIONS.md).
+        self.similar = self.picked_for_you = self.cold_start = None
+        if content_features:
+            self._fit_content_features(orders)
         self.stock = self.catalog["stock"].to_dict()
         self.dismissed = {}          # user_id -> {(feature, product_id)}
         self.events = []             # accepted events, kept in memory (see Known limits)
         self.processed_event_ids = set()
         self._allowed_cache = {}
         self.load_seconds = round(time.perf_counter() - started, 2)
+
+    def _fit_content_features(self, orders):
+        catalog = self.catalog.reset_index(drop=True)
+        users = pd.DataFrame({
+            "user_id": list(self.villagers),
+            "favorite_categories": [frozenset(v.favorite_categories) for v in self.villagers.values()],
+        })
+        try:
+            content = ContentIndex(catalog)
+            self.similar = content.sim
+            self.picked_for_you = PickedForYou(mode="knn", content=content, name="item_knn").fit(orders, catalog)
+            self.cold_start = ColdStart(half_life=5, history_weight_c=2.0, use_preferences=True).fit(
+                orders, catalog, users=users)
+        except Exception:  # a feature that cannot load must not stop the others
+            log.exception("Content-based features could not be loaded")
+            self.similar = self.picked_for_you = self.cold_start = None
 
     # ------------------------------------------------------------ helpers
 
@@ -150,6 +177,54 @@ class RecommendationService:
         allowed = {pid for pid in allowed if self.in_stock(pid)}
         items = self._top(self.buy_again.rank(user_id), allowed, k)
         return {"feature": "buy_again", "user_id": user_id, "items": items}
+
+    # ------------------------------------------------------------ features 3 to 5
+
+    def _unavailable(self, model, name):
+        if model is None:
+            raise ServiceError(503, "feature_unavailable", f"{name} is not loaded on this service.")
+
+    def similar_products(self, product_id, user_id=None, k=DEFAULT_K):
+        """Similar products, or replacements for a product the villager cannot take.
+        The product itself and its other sizes are never suggested."""
+        self.check_k(k)
+        self._unavailable(self.similar, "Similar products")
+        if product_id not in self.catalog.index:
+            raise ServiceError(404, "unknown_product", f"No product with id {product_id}.")
+        allowed = set(self.catalog.index)
+        allergens, diets = frozenset(), frozenset()
+        if user_id is not None:
+            villager = self.villager(user_id)
+            allowed = self._not_dismissed(user_id, "similar", self.allowed_products(villager))
+            allergens, diets = frozenset(villager.allergens), frozenset(villager.diets)
+        allowed = {pid for pid in allowed if self.in_stock(pid)}
+        ranking = self.similar.rank(product_id, declared_allergens=allergens, declared_diets=diets)
+        return {"feature": "similar", "product_id": product_id, "user_id": user_id,
+                "items": self._top(ranking, allowed, k)}
+
+    def picked_for_you_products(self, user_id, k=DEFAULT_K):
+        """Picked for you: products the villager has not bought yet, close to what they buy."""
+        self.check_k(k)
+        villager = self.villager(user_id)
+        self._unavailable(self.picked_for_you, "Picked for you")
+        if not self.usual.rank(user_id):
+            raise ServiceError(422, "not_enough_history",
+                               f"Villager {user_id} has no order yet: use cold_start instead.")
+        allowed = self._not_dismissed(user_id, "picked_for_you", self.allowed_products(villager))
+        allowed = {pid for pid in allowed if self.in_stock(pid)}
+        items = self._top(self.picked_for_you.rank(user_id), allowed, k)
+        return {"feature": "picked_for_you", "user_id": user_id, "items": items}
+
+    def cold_start_products(self, user_id, k=DEFAULT_K):
+        """First suggestions for a villager with little or no history, from the aisles they
+        said they like and the island's popularity."""
+        self.check_k(k)
+        villager = self.villager(user_id)
+        self._unavailable(self.cold_start, "Cold start")
+        allowed = self._not_dismissed(user_id, "cold_start", self.allowed_products(villager))
+        allowed = {pid for pid in allowed if self.in_stock(pid)}
+        ranking = self.cold_start.rank(user_id, favorites=frozenset(villager.favorite_categories))
+        return {"feature": "cold_start", "user_id": user_id, "items": self._top(ranking, allowed, k)}
 
     # ------------------------------------------------------------ villagers
 

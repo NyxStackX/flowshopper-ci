@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from src.service import DEFAULT_K, MAX_K, RecommendationService, ServiceError
 
-CONTRACT_VERSION = "0.3.0"
+CONTRACT_VERSION = "0.4.0"
 
 _service = None
 
@@ -94,6 +94,21 @@ def usual(user_id: str, k: int = Query(DEFAULT_K, ge=1, le=MAX_K)):
 @app.get("/v1/recommendations/buy_again")
 def buy_again(user_id: str, k: int = Query(DEFAULT_K, ge=1, le=MAX_K)):
     return service().buy_again_products(user_id, k)
+
+
+@app.get("/v1/recommendations/similar")
+def similar(product_id: str, user_id: Optional[str] = None, k: int = Query(DEFAULT_K, ge=1, le=MAX_K)):
+    return service().similar_products(product_id, user_id, k)
+
+
+@app.get("/v1/recommendations/picked_for_you")
+def picked_for_you(user_id: str, k: int = Query(DEFAULT_K, ge=1, le=MAX_K)):
+    return service().picked_for_you_products(user_id, k)
+
+
+@app.get("/v1/recommendations/cold_start")
+def cold_start(user_id: str, k: int = Query(DEFAULT_K, ge=1, le=MAX_K)):
+    return service().cold_start_products(user_id, k)
 
 
 # ---------------------------------------------------------------- villagers

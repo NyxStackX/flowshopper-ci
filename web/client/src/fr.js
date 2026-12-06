@@ -70,11 +70,59 @@ const REASONS = [
     (every, ago) => `Acheté environ toutes les ${every} commandes, la dernière fois il y a ${ago} commandes`],
 ];
 
+const CATEGORY_NAMES = {
+  Food: 'Alimentation', Household: 'Maison', 'Personal Care': 'Hygiène et beauté',
+  Beverages: 'Boissons', Baby: 'Bébé', Pet: 'Animaux',
+};
+const placeName = (name) => AISLE_NAMES[name] || CATEGORY_NAMES[name] || name;
+const percent = (value) => value.replace('-', '−').replace('%', '\u00a0%');
+
+REASONS.push(
+  [/^villagers who buy (your usual )?(.+) also buy this$/i,
+    (usual, name) => `Les villageois qui achètent ${name}${usual ? ', comme vous,' : ''} achètent aussi ceci`],
+  [/^similar to (.+), which you buy$/i, (name) => `Proche de ${name}, que vous achetez`],
+  [/^popular on the island, in (.+), which you said you like$/i,
+    (aisle) => `Populaire sur l'île, au rayon ${placeName(aisle)}, que vous aimez`],
+  [/^popular on the island$/i, () => "Populaire sur l'île"],
+  [/^you bought it in (\d+) of your (\d+) orders$/i,
+    (n, total) => `Acheté dans ${n} de vos ${total} commandes`],
+  [/^close to the product you are looking at$/i, () => 'Proche du produit que vous regardez'],
+);
+
+// "Similar products" reasons list several facts separated by commas, for example
+// "Same kind of product (Bakery), cheaper (-12% per kg), same Nutri-Score B".
+const SIMILAR_PARTS = [
+  [/^same kind of product \((.+)\)$/i, (aisle) => `même type de produit (${placeName(aisle)})`],
+  [/^same aisle \((.+)\)$/i, (aisle) => `même rayon (${placeName(aisle)})`],
+  [/^both (.+)$/i, (labels) => `tous deux ${labels.split(', ').map((l) => labelName(l.replace(/ /g, '_')).toLowerCase()).join(', ')}`],
+  [/^cheaper \((\S+) (.+)\)$/i, (change, basis) => `moins cher (${percent(change)} ${basisName(basis)})`],
+  [/^pricier \((\S+) (.+)\)$/i, (change, basis) => `plus cher (${percent(change)} ${basisName(basis)})`],
+  [/^about the same price$/i, () => 'à peu près le même prix'],
+  [/^same Nutri-Score (\w)$/i, (grade) => `même Nutri-Score ${grade}`],
+  [/^better Nutri-Score \((\w) instead of (\w)\)$/i, (b, a) => `meilleur Nutri-Score (${b} au lieu de ${a})`],
+  [/^lower Nutri-Score \((\w) instead of (\w)\)$/i, (b, a) => `Nutri-Score moins bon (${b} au lieu de ${a})`],
+];
+
+function similarFr(reason) {
+  // Split on commas that start a new fact, not the ones inside "both organic, vegan".
+  const parts = reason.split(/, (?=same |cheaper|pricier|about the same|better |lower |both )/i);
+  const translated = parts.map((part) => {
+    for (const [pattern, write] of SIMILAR_PARTS) {
+      const match = part.match(pattern);
+      if (match) return write(...match.slice(1));
+    }
+    return null;
+  });
+  if (translated.some((part) => part === null)) return null;
+  const text = translated.join(', ');
+  return text[0].toUpperCase() + text.slice(1);
+}
+
 export function reasonFr(reason) {
   if (!reason) return reason;
   for (const [pattern, write] of REASONS) {
     const match = reason.match(pattern);
     if (match) return write(...match.slice(1));
   }
-  return reason;
+  return similarFr(reason) || reason;
 }

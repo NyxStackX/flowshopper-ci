@@ -106,6 +106,29 @@ describe('Home', () => {
     expect(sent.events[1]).toMatchObject({ type: 'recommendation_dismissed', user_id: 'V-0003', product_id: 'FS-0016', feature: 'buy_again' });
   });
 
+  it('shows "Picked for you" to a villager with orders, and "To get started" to a new one', async () => {
+    givePersonalizationConsent();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(fakeFetch({
+      '/api/recommendations/picked_for_you': { available: true, items: [{ ...croissants, reason: 'similar to Golden apples, which you buy' }] },
+      '/api/recommendations/cold_start': { available: true, items: [{ ...baguette, reason: 'popular on the island' }] },
+      '/api/recommendations/': { available: true, items: [] },
+    }));
+    renderInStore(<Home />);
+    await waitFor(() => expect(screen.getByText('Choisis pour vous')).toBeTruthy());
+    expect(screen.getByText('Proche de Golden apples, que vous achetez')).toBeTruthy();
+    expect(screen.queryByText('Pour bien commencer')).toBeNull();
+    cleanup();
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(fakeFetch({
+      '/api/recommendations/cold_start': { available: true, items: [{ ...baguette, reason: 'popular on the island, in Bakery, which you said you like' }] },
+      '/api/recommendations/': { available: true, items: [] },
+    }));
+    renderInStore(<Home />);
+    await waitFor(() => expect(screen.getByText('Pour bien commencer')).toBeTruthy());
+    expect(screen.getByText("Populaire sur l'île, au rayon Boulangerie, que vous aimez")).toBeTruthy();
+    expect(screen.queryByText('Choisis pour vous')).toBeNull();
+  });
+
   it('"Redo my usual cart" adds the usual products in stock, then opens the cart', async () => {
     givePersonalizationConsent();
     vi.spyOn(globalThis, 'fetch').mockImplementation(fakeFetch({

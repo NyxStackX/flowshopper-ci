@@ -16,6 +16,9 @@ Reproduce, from `reco/`:
 ```bash
 python scripts/evaluate_feature1.py      # about 1 s
 python scripts/evaluate_feature2.py      # under a minute, the random forest is the slowest
+python scripts/evaluate_similar.py       # similar products, about 30 s
+python scripts/evaluate_feature4.py      # picked for you, about 1 minute
+python scripts/evaluate_feature5.py      # cold start, about 1 minute
 ```
 
 ## Trending and usual products
@@ -63,8 +66,64 @@ min_proba   Precision of what is shown   Avg. suggested   Villagers with no sugg
 
 At 0.7 the store stays quiet for 2.3 % of the villagers instead of suggesting the wrong products, and still shows 4 to 5 products to almost everyone.
 
+## Similar products
+
+Similar products are judged on 300 reference products (top 5), since there is no "right answer" in the orders: the suggestions should be the same kind of product, share labels, have a close Nutri-Score and price, never be another size of the same product and never break the allergen filter.
+
+```
+Approach                  Same kind   Labels   Nutri gap   Price +/-50%   Coverage   ms/query
+category_only (baseline)  1.00        0.58     1.20        0.41           0.11       19.5
+text_only (TF-IDF)        0.83        0.70     0.64        0.75           0.77       23.3
+combined                  1.00        0.86     0.25        0.88           0.79       24.8   <- served
+```
+
+What the figures say:
+
+- The combined score (subcategory, TF-IDF on names and descriptions, labels, unit price, Nutri-Score) keeps the same kind of product like the baseline, but with closer labels, Nutri-Score and price, and covers 79 % of the catalog instead of 11 %.
+- No approach suggests another size of the reference product or a product the villager cannot eat.
+- The reason lists what is shared and what changes, for example "Same kind of product (Bakery), both vegan, cheaper (-52% per piece), same Nutri-Score C".
+
+## Picked for you
+
+"Picked for you" only suggests products the villager has never bought, so it is judged on discovery: the 706 villagers whose next order holds at least one new product.
+
+```
+Approach                       P@5     R@5     NDCG@5   Hit@5   Coverage   Top-20 share
+popular_unseen (baseline)      0.012   0.022   0.019    0.059   0.03       0.97
+item_knn                       0.034   0.063   0.053    0.152   0.22       0.36   <- served
+content_profile                0.013   0.023   0.021    0.062   0.33       0.09
+hybrid_weighted_a0.7           0.031   0.060   0.051    0.142   0.22       0.38
+hybrid_weighted_a0.7_diverse   0.016   0.036   0.025    0.082   0.37       0.00
+hybrid_rerank                  0.021   0.047   0.038    0.103   0.24       0.37
+```
+
+What the figures say:
+
+- Item-based nearest neighbours on the orders find a new product of the next order 2.6 times as often as the island's bestsellers (hit rate 0.152 against 0.059), and only a third of their suggestions are bestsellers.
+- Content similarity alone discovers little; mixing it in does not beat the nearest neighbours.
+- Discovery is a hard task: the figures cannot be compared with "usual" (P@5 0.818), which re-suggests what villagers already buy.
+
+## Cold start
+
+Cold start is measured on 697 villagers, by hiding all but their first n orders. 596 of the 1,000 villagers declared favourite aisles.
+
+```
+Known orders   Island popular   Cold start, no prefs   Cold start   Switch at 3 orders
+0              0.172            0.172                  0.185        0.185
+1              0.172            0.673                  0.617        0.185
+2              0.172            0.769                  0.741        0.185
+3              0.172            0.794                  0.783        0.796
+5              0.172            0.812                  0.809        0.808
+13             0.172            0.818                  0.816        0.820
+```
+
+Figures are P@5. What they say:
+
+- With no order at all, the declared favourite aisles raise precision from 0.172 to 0.185 (NDCG@5 0.205, hit rate 0.628).
+- From the first order, blending the villager's own history matters much more: P@5 0.617 after one order, where switching only at 3 orders stays at 0.185.
+- After one or two orders, the declared aisles cost a few points (0.617 against 0.673 without them): their weight should fade faster once the villager has a history. Kept as is for the hand-in, noted as the next tuning.
+- The blend joins "usual" smoothly as orders come, so the store never has a gap between the two.
+
 ## Remaining features
 
-- Similar products: to compare (TF-IDF on text, numeric similarity, weighted combination).
-- Recommended for you: to compare (item-based kNN, matrix factorization, hybrid with content).
-- Cold start: to measure on the 52 new villagers, by number of orders placed.
+- Search reordering: not done.

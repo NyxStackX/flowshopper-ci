@@ -215,5 +215,221 @@
       "reason": "You bought it in 4 of your last 10 orders",
       "in_stock": true
     }
+  ],
+  "similar": [
+    {
+      "product_id": "FS-0032",
+      "name": "Coral Bay Gourmet Chocolate custard dessert 4-pack 400 g",
+      "price_bells": 293,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-7% per kg), same Nutri-Score C",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0103",
+      "name": "Seashell Dairy Vanilla custard dessert 4-pack 400 g",
+      "price_bells": 192,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-39% per kg), same Nutri-Score C",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0095",
+      "name": "Seashell Dairy Chocolate custard dessert 4-pack 400 g",
+      "price_bells": 206,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-35% per kg), same Nutri-Score C",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0037",
+      "name": "Coral Bay Gourmet Lemon yogurt 4-pack 500 g",
+      "price_bells": 309,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-22% per kg), same Nutri-Score C",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0038",
+      "name": "Coral Bay Gourmet Peach yogurt 4-pack 500 g",
+      "price_bells": 317,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-19% per kg), same Nutri-Score C",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0041",
+      "name": "Coral Bay Gourmet Strawberry yogurt 4-pack 500 g",
+      "price_bells": 298,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-24% per kg), same Nutri-Score C",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0068",
+      "name": "Driftwood Farms Vanilla yogurt 4-pack 500 g",
+      "price_bells": 256,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-35% per kg), same Nutri-Score C",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0035",
+      "name": "Coral Bay Gourmet Greek-style yogurt 4-pack 500 g",
+      "price_bells": 289,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-27% per kg), same Nutri-Score C",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0058",
+      "name": "Driftwood Farms Lemon yogurt 4-pack 500 g",
+      "price_bells": 264,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-33% per kg), same Nutri-Score C",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0060",
+      "name": "Driftwood Farms Peach yogurt 4-pack 500 g",
+      "price_bells": 262,
+      "reason": "Same kind of product (Dairy & Eggs), both vegetarian, cheaper (-33% per kg), same Nutri-Score C",
+      "in_stock": true
+    }
+  ],
+  "picked_for_you": [
+    {
+      "product_id": "FS-0175",
+      "name": "Driftwood Farms Cucumber 1 piece",
+      "price_bells": 109,
+      "reason": "Villagers who buy your usual Flowshopper Basics Cucumber 1 piece also buy this",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0063",
+      "name": "Driftwood Farms Semi-skimmed milk 2 L",
+      "price_bells": 265,
+      "reason": "Villagers who buy your usual Seashell Dairy Rice drink 1 L also buy this",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0035",
+      "name": "Coral Bay Gourmet Greek-style yogurt 4-pack 500 g",
+      "price_bells": 289,
+      "reason": "Villagers who buy your usual Coral Bay Gourmet Vanilla custard dessert 4-pack 400 g also buy this",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0445",
+      "name": "Flowshopper Basics Ground decaf coffee 500 g",
+      "price_bells": 603,
+      "reason": "Villagers who buy your usual Coral Bay Gourmet Black tea bags pack of 50 also buy this",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0165",
+      "name": "Coral Bay Gourmet Round tomatoes 500 g",
+      "price_bells": 247,
+      "reason": "Villagers who buy your usual Coral Bay Gourmet Black tea bags pack of 50 also buy this",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0062",
+      "name": "Driftwood Farms Semi-skimmed milk 1 L",
+      "price_bells": 129,
+      "reason": "Villagers who buy your usual Island Harvest Salad mix 150 g also buy this",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0387",
+      "name": "Driftwood Farms Dried red lentils 500 g",
+      "price_bells": 266,
+      "reason": "Villagers who buy your usual Coral Bay Gourmet Black tea bags pack of 50 also buy this",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0467",
+      "name": "Flowshopper Basics Whole beans coffee 500 g",
+      "price_bells": 620,
+      "reason": "Villagers who buy your usual Coral Bay Gourmet Black tea bags pack of 50 also buy this",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0164",
+      "name": "Coral Bay Gourmet Romaine lettuce 1 piece",
+      "price_bells": 174,
+      "reason": "Villagers who buy your usual Flowshopper Basics Free-range eggs pack of 6 also buy this",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0213",
+      "name": "Flowshopper Basics Fresh basil 30 g",
+      "price_bells": 125,
+      "reason": "Villagers who buy your usual Island Harvest Tortilla wraps pack of 8 also buy this",
+      "in_stock": true
+    }
+  ],
+  "cold_start": [
+    {
+      "product_id": "FS-0021",
+      "name": "Flowshopper Basics Sesame crackers 200 g",
+      "price_bells": 149,
+      "reason": "You bought it in 10 of your 36 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0203",
+      "name": "Driftwood Farms Yellow onions 1 kg",
+      "price_bells": 250,
+      "reason": "You bought it in 10 of your 36 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0091",
+      "name": "Flowshopper Basics Soy drink 1 L",
+      "price_bells": 176,
+      "reason": "You bought it in 10 of your 36 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0183",
+      "name": "Driftwood Farms Gala apples 2 kg",
+      "price_bells": 648,
+      "reason": "You bought it in 10 of your 36 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0499",
+      "name": "Coral Bay Gourmet Black olives 200 g",
+      "price_bells": 389,
+      "reason": "You bought it in 10 of your 36 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0385",
+      "name": "Driftwood Farms Crunchy muesli 500 g",
+      "price_bells": 416,
+      "reason": "You bought it in 10 of your 36 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0077",
+      "name": "Flowshopper Basics Coconut plant-based yogurt 400 g",
+      "price_bells": 191,
+      "reason": "You bought it in 10 of your 36 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0274",
+      "name": "Flowshopper Basics Smoked bacon 200 g",
+      "price_bells": 226,
+      "reason": "You bought it in 10 of your 36 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0084",
+      "name": "Flowshopper Basics Lactose-free milk 1 L",
+      "price_bells": 133,
+      "reason": "You bought it in 7 of your 36 orders",
+      "in_stock": true
+    },
+    {
+      "product_id": "FS-0388",
+      "name": "Driftwood Farms Earl Grey tea bags pack of 25",
+      "price_bells": 302,
+      "reason": "You bought it in 9 of your 36 orders",
+      "in_stock": true
+    }
   ]
 }

@@ -8,6 +8,22 @@ Newest first. One entry per decision, with this structure:
 4. **Impact**: on each team's work and on the planning.
 5. **Contract change**: none, or the new contract version.
 
+## 2026-12-06 - Loris's new features in the contract API
+
+1. **Context**: on 2026-12-06 Loris pushed "Similar products", "Picked for you" and "Cold start" (`feat/similar-products`, merged into `feat/recommendation-api`) and a session generator (`feat/simulator`). His branch started before the 0.3.0 API was merged, so it served the features with its own routes (`/recommendations/{user_id}/usual`, `POST /products/{id}/similar`, ...) and its own data loading.
+2. **Positions**: keep both APIs, or serve his models through the routes, error format and filters already used by the store and agreed in CONTRACT.md 0.3.0.
+3. **Decision**: his models, tests and evaluation scripts are kept as they are. They are loaded by `RecommendationService` and served as `GET /v1/recommendations/similar`, `/picked_for_you` and `/cold_start`, with the same item fields, the same allergen and diet filter, dismissed suggestions and stock rules as the other features. His own routes are not kept. A feature that cannot load answers `503 feature_unavailable` and does not stop the others. Decided by Lina, to be explained to Loris.
+4. **Impact**: the store shows "Choisis pour vous" for villagers with orders, "Pour bien commencer" (cold start) for new villagers, and "Produits similaires" or "Remplacer par" on the product page. Their reasons are translated in `web/client/src/fr.js`. The mock serves the three routes with outputs of the real models. Loris's tests run with the others (`reco/tests/test_similar.py`, `test_picked_for_you.py`, `test_cold_start_model.py`), plus `test_content_features_api.py` for the routes.
+5. **Contract change**: 0.4.0.
+
+## 2026-12-06 - Session generator of the AI team
+
+1. **Context**: Loris wrote a Python session generator (`simulator/main.py`) for the AI team, while the store already had a live traffic simulator (`simulator/run.js`) for the back-office.
+2. **Positions**: keep one of them, or both with distinct roles.
+3. **Decision**: both are kept and share `simulator/profiles.json`. The live simulator plays sessions against the running store and sends the events of CONTRACT.md, section 4. The generator works offline: it reads `flowshopper_users.csv` and `flowshopper_catalog.csv`, gives each villager a behaviour profile and writes sessions to `simulator/output/events.jsonl`, one JSON event per line, each marked `"is_simulated": true`. Its modules are tested with pytest. Decided by Loris (generator) and Lina (both kept).
+4. **Impact**: `docs/SIMULATOR.md` describes the two tools. The generator's event names describe sessions for analysis; they are not sent to the recommendation API.
+5. **Contract change**: none.
+
 ## 2026-12-06 - Two versions of the server and back-office
 
 1. **Context**: on 2026-12-05 in the morning Lina took over Paul's part (server, payment, events, back-office, simulator), which had no code yet. The same evening Paul pushed his own "Server & back-office" to `main`. Both versions touch the same files and cannot work side by side.
