@@ -19,7 +19,8 @@ class Popular:
             df = df[df["order_date"] >= start]
         if self.by == "buyers":
             counts = df.drop_duplicates(["user_id", "product_id"]).groupby("product_id").size()
-            label = "bought by {n} villagers on the island"
+            label = ("bought by {n} villagers this month" if self.window_days
+                     else "bought by {n} villagers on the island")
         else:
             counts = df.groupby("product_id")["quantity"].sum()
             label = "bought {n} times on the island"
@@ -62,12 +63,21 @@ class Usual:
         if n == 0:
             return []  
         score = defaultdict(float)
-        count = defaultdict(int)
         for i, basket in enumerate(orders):
             weight = 0.5 ** ((n - 1 - i) / self.half_life) if self.half_life else 1.0
             for product_id in set(basket):
                 score[product_id] += weight
-                count[product_id] += 1
-        scope = f"last {n}" if self.last_orders and n == self.last_orders else f"{n}"
         ranked = sorted(score, key=lambda p: (-score[p], p))
-        return [(p, f"in {count[p]} of your {scope} orders") for p in ranked]
+        # The reason counts the last 10 orders, like the ranking it favors recent orders
+        window = orders[-10:]
+        recent = defaultdict(int)
+        for basket in window:
+            for product_id in set(basket):
+                recent[product_id] += 1
+        total = defaultdict(int)
+        for basket in orders:
+            for product_id in set(basket):
+                total[product_id] += 1
+        scope = f"last {len(window)}" if len(window) < n else f"{n}"
+        return [(p, f"in {recent[p]} of your {scope} orders" if recent[p]
+                 else f"you bought it {total[p]} times before") for p in ranked]

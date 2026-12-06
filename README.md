@@ -25,11 +25,13 @@ This repository is a monorepo holding the whole integrated product:
 Everything runs locally. No external AI service is used; the only external service is the
 payment provider, in test mode.
 
-> **Current status**: the repository is a skeleton. The `reco/` API starts and its tests pass.
-> The store has search, product pages, a cart and suggestions with their reason, and keeps working
-> without suggestions. Sign-in, payment, the back-office
-> and the simulator are still to be implemented.
-> Parts that do not work yet are marked **(not implemented yet)** below.
+> **Current status**: everything in the subject runs. The recommendation API serves "Popular on the
+> island", "Your usual products" and "Don't forget" (buy it again), with the allergen and diet filter,
+> villagers, stock and events. The store (in French) has sign-in, search, product pages, a cart,
+> suggestions with their reason, first visit, declared preferences, "My data", payment through Stripe
+> in test mode, live order confirmation, a live back-office and a traffic simulator, and keeps working
+> without suggestions. Similar products, picked for you and cold start are not served yet by the
+> recommendation API.
 
 ## 2. Prerequisites
 
@@ -67,20 +69,17 @@ cd ..
 
 ### Provided data
 
-The catalog and the purchase history are provided as CSV files. Place them in `reco/data/`
-(this folder is not filled by the repository). **(file names to be confirmed once the data is in place)**
+The catalog, the purchase history and the villagers are provided as CSV files, committed in
+`reco/data/` (fictitious data only): `flowshopper_catalog.csv`, `flowshopper_orders.csv`,
+`flowshopper_users.csv`. Another folder can be used with `RECO_DATA_DIR`.
 
 ### Obtaining the models
 
-Model weights are not committed to the repository (they are listed in `.gitignore`).
-They are rebuilt from the provided CSV files with a single command, run from `reco/`:
+No model file is needed: when the API starts, it computes "Popular" and "Usual" and trains
+"Buy it again" from the CSV files (about 12 seconds). Model weights are never committed.
 
-```bash
-python scripts/train.py          # (not implemented yet)
-```
-
-The trained files are written to `reco/models/`. Training and evaluation protocol:
-see [reco/docs/MODEL_COMPARISON.md](reco/docs/MODEL_COMPARISON.md).
+Evaluation protocol and results, from `reco/`: `python scripts/evaluate_feature1.py` and
+`python scripts/evaluate_feature2.py`, see [reco/docs/MODEL_COMPARISON.md](reco/docs/MODEL_COMPARISON.md).
 
 ## 4. Configuration
 
@@ -105,6 +104,9 @@ to `.env` and adapt it. Only test keys are used; no secret is committed.
 | `STRIPE_SECRET_KEY` | Stripe secret key, **test mode only**; empty: the store's test payment page is used | `sk_test_xxx` |
 | `STRIPE_WEBHOOK_SECRET` | Secret used to verify webhook signatures | `whsec_xxx` |
 | `STRIPE_PUBLISHABLE_KEY` | Stripe public key, **test mode only** | `pk_test_xxx` |
+| `RECO_DATA_DIR` | Folder of the provided CSV files (optional) | `reco/data` |
+| `RECO_MOCK_PORT` | Port of the mock of the recommendation API | `8000` |
+| `RECO_MOCK_MODE` | `normal`, `slow` or `error`, to test the site's fallback | `normal` |
 
 ## 5. Launch
 
@@ -112,13 +114,13 @@ One command per part, each from the repository root.
 
 | Part | Command | URL / port |
 |------|---------|-----------|
-| Recommendation API | `cd reco && source .venv/bin/activate && uvicorn src.api:app --port 8000` | http://localhost:8000 (`/health` answers `{"status":"ok"}`) |
-| Site | `cd web && npm run dev` (store API and React app together) | http://localhost:5173 (API on http://localhost:3000) |
-| Back-office | served by the web server | http://localhost:5173/backoffice |
+| Recommendation API | `cd reco && source .venv/bin/activate && uvicorn src.api:app --port 8000` | http://localhost:8000 (`/health`, `/docs`) |
+| Site | `cd web && npm install && npm run dev` (store API and React app together) | http://localhost:5173 (API on http://localhost:3000) |
+| Back-office | served by the web server, with `BACKOFFICE_PASSWORD` | http://localhost:5173/backoffice |
 | Simulator | `node simulator/run.js --sessions 20 --password <back-office password>` (see docs/SIMULATOR.md) | - |
 | Webhook forwarding | `stripe listen --forward-to localhost:3000/webhooks/stripe` (see docs/PAYMENT.md) | - |
 | Mock of the recommendation API | `node mocks/reco-mock/server.js` | http://localhost:8000 |
-| Mock of the site's events | `python mocks/web-mock/send_events.py` **(not implemented yet)** | - |
+| Mock of the site's events | `python mocks/web-mock/send_events.py` | sends to `RECO_API_URL` |
 
 Start the recommendation API (or its mock) before the site. If it is unreachable, the site is
 meant to keep working without suggestions.
@@ -126,16 +128,18 @@ meant to keep working without suggestions.
 ## 6. Tests
 
 ```bash
-# Recommendation system (allergen filter, cold start)
-cd reco && source .venv/bin/activate && pytest
+# Recommendation system (filter, features, API, cold start, mock alignment)
+cd reco && source .venv/bin/activate && pytest --cov=src --cov-fail-under=60
 
 # Site: unit tests, then end-to-end and accessibility tests (see docs/TESTING.md)
 cd web && npm run test:unit
 cd web && npm run test:e2e
 ```
 
-The `reco` tests currently pass (4 tests). Both suites also run on every push through
-`.github/workflows/ci.yml`. The coverage threshold (at least 60 %) is enforced by `npm run test:unit`.
+The `reco` tests pass (35 tests, 92 % coverage) and use small fictitious datasets, so they
+do not need the CSV files. The `web` tests (99 unit tests, 47 end-to-end and accessibility tests)
+are described in `docs/TESTING.md`. Both suites run on every push through `.github/workflows/ci.yml`,
+and the 60 % coverage threshold is enforced on both.
 
 ## 7. Documentation
 

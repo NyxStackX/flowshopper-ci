@@ -39,4 +39,5 @@ jobs:
         with:
           python-version: "3.11"
       - run: cd reco && pip install -r requirements.txt
-      - run: cd reco && pytest
+      # Fails the job when a test fails or when coverage falls below 60 %
+      - run: cd reco && pytest --cov=src --cov-report=term-missing --cov-fail-under=60
