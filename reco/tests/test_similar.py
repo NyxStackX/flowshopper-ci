@@ -1,6 +1,6 @@
 import pandas as pd
 
-from reco.src.features.similar import Similar
+from src.features.similar import Similar
 
 
 def make_catalog():
