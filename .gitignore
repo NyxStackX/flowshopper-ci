@@ -7,6 +7,8 @@ dist/
 build/
 coverage/
 *.log
+# Server data written at run time (orders, counters)
+web/data/
 models/*.pkl
 models/*.joblib
 .DS_Store
@@ -17,5 +19,10 @@ models/*.joblib
 playwright-report/
 test-results/
 
-# Server data written at run time (orders, counters)
-web/data/
+# Caches and local databases
+.mypy_cache/
+.ruff_cache/
+*.sqlite
+*.sqlite3
+*.db
+npm-debug.log*

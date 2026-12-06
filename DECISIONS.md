@@ -8,6 +8,14 @@ Newest first. One entry per decision, with this structure:
 4. **Impact**: on each team's work and on the planning.
 5. **Contract change**: none, or the new contract version.
 
+## 2026-12-06 - Two versions of the server and back-office
+
+1. **Context**: on 2026-12-05 in the morning Lina took over Paul's part (server, payment, events, back-office, simulator), which had no code yet. The same evening Paul pushed his own "Server & back-office" to `main`. Both versions touch the same files and cannot work side by side.
+2. **Positions**: Paul's version is a plain Node.js server with two ports, a static HTML store and back-office, and two short tests. Lina's version is the React store with Express, Stripe in test mode with signed webhooks, sign-in, live back-office, simulator, 99 unit and 47 end-to-end tests, and follows CONTRACT.md 0.3.0 agreed with the AI team. Paul's contract changes (routes, identifiers, mock) differ from that version.
+3. **Decision**: the final branch keeps Lina's version. Paul's commit is merged so that it stays in the history, and his ignore rules for caches and local databases are kept. Decided by Lina, to be explained to Paul.
+4. **Impact**: `main` can move to the final branch with no change to the AI team's work. Paul's ideas on user profiles (K.K., keyboard only) are already covered by the accessibility work.
+5. **Contract change**: none; CONTRACT.md stays at 0.3.0 with the WebSocket channels of section 7.
+
 ## 2026-12-06 - Real sign-in and protected back-office
 
 1. **Context**: until now a "Demo sign-in" list picked the villager, and the back-office was open to anyone. Both were the main limits before the final hand-in.
