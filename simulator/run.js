@@ -92,7 +92,7 @@ async function session(number) {
       const { order } = await api('/api/orders', { method: 'POST', body: { villager_id: villager, items, personalization: true, simulated: true } });
       const result = chance(0.9) ? 'succeeded' : 'failed';
       await api(`/api/payments/simulated/${order.id}`, { method: 'POST', body: { outcome: result } });
-      outcome = `order ${order.id}, ${order.total_bells} bells, payment ${result}`;
+      outcome = `order ${order.id}, ${(order.total_bells / 100).toFixed(2)} €, payment ${result}`;
     } catch (error) {
       outcome = `order refused: ${error.message}`;
     }
